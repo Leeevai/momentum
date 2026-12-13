@@ -16,7 +16,7 @@ struct GoalDetailView: View {
         .background(Aurora(accent: goal.tint))
         .navigationTitle(goal.name)
         #if os(macOS)
-        .navigationSubtitle(goal.targetDescription)
+        .navigationSubtitle(subtitle)
         #endif
         .toolbar {
             ToolbarItemGroup {
@@ -36,6 +36,17 @@ struct GoalDetailView: View {
             }
         }
     }
+
+    #if os(macOS)
+    /// Where the goal sits and what it aims for, as the dashboard's breadcrumb does it:
+    /// "Learning › Rust Projects · 3 milestones".
+    private var subtitle: String {
+        let data = store.data
+        let place = [data.groupID(of: goal).flatMap { data.group($0)?.name }, data.project(of: goal)?.name].compactMap { $0 }
+        let breadcrumb = place.isEmpty ? [] : [place.joined(separator: " › ")]
+        return (breadcrumb + [goal.targetDescription]).joined(separator: " · ")
+    }
+    #endif
 }
 
 /// Everything on a goal's page. Shown as a page from the sidebar, or inside a Today card that

@@ -30,6 +30,10 @@ struct ProjectDetailView: View {
         }
         .background(Aurora(accent: project.color.color))
         .navigationTitle(project.name)
+        #if os(macOS)
+        .navigationSubtitle([project.groupID.flatMap { store.data.group($0)?.name }, project.status.title].compactMap { $0 }
+            .joined(separator: " · "))
+        #endif
         .toolbar { toolbar }
         .confirmationDialog("Delete \(project.name)?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete Project", role: .destructive) { store.deleteProject(project) }
@@ -295,9 +299,7 @@ struct ProjectRow: View {
                 .lineLimit(1)
             Spacer(minLength: 4)
             if project.status != .active {
-                Image(systemName: project.status.symbolName)
-                    .foregroundStyle(.secondary)
-                    .help(project.status.title)
+                Badge(text: project.status.title, tint: project.status.badgeTint)
             }
             Text(progress.fraction.formatted(.percent.precision(.fractionLength(0))))
                 .font(.caption)
@@ -322,6 +324,18 @@ struct OrganizationSheet: View {
             NewGoalFlow()
         default:
             EmptyView()
+        }
+    }
+}
+
+extension ProjectStatus {
+    /// A status badge's color: neutral while planning, the palette's attention color while
+    /// paused, its success color once done. Active projects show no badge.
+    var badgeTint: Color? {
+        switch self {
+        case .planning, .active: nil
+        case .paused: .attention
+        case .done: .success
         }
     }
 }
