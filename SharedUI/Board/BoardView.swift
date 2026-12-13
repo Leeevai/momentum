@@ -263,8 +263,12 @@ private struct BoardLaneView: View {
         }
         .buttonStyle(.plain)
         .draggable(item.id.uuidString) {
+            // The preview is drawn apart from the screen, without its environment: hand it the
+            // store and palette the card reads, or it traps the moment a drag starts.
             BoardCardView(item: item, isTargeted: true)
                 .frame(width: 260)
+                .environment(store)
+                .storePalette()
         }
         .dropDestination(for: String.self) { ids, _ in
             drop(ids, before: item.id)
