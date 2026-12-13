@@ -22,6 +22,34 @@ public struct GoalGroup: Codable, Identifiable, Hashable, Sendable {
 
     public static let defaultSymbol = "folder"
 
+    /// An icon for a group named after a category, from the start of a word in its name: a
+    /// briefcase for Work, books for Reading. The folder when nothing fits.
+    public static func suggestedSymbol(for name: String) -> String {
+        let words = name.lowercased().split { !$0.isLetter }
+        for hint in symbolHints where words.contains(where: { word in hint.starts.contains { word.hasPrefix($0) } }) {
+            return hint.symbol
+        }
+        return defaultSymbol
+    }
+
+    /// Starts of words and the icon each suggests, checked in order: Workout before Work.
+    private static let symbolHints: [(starts: [String], symbol: String)] = [
+        (["fit", "exercis", "workout", "gym", "run", "sport", "train", "yoga", "swim", "cycl", "hik"], "figure.run"),
+        (["work", "job", "office", "career", "business", "client"], "briefcase"),
+        (["read", "book", "novel", "librar"], "books.vertical"),
+        (["health", "sleep", "diet", "nutrition", "food", "water"], "heart"),
+        (["learn", "study", "studies", "school", "course", "class", "languag", "lesson"], "graduationcap"),
+        (["music", "guitar", "piano", "song", "singing"], "music.note"),
+        (["creat", "art", "design", "draw", "paint", "writ", "craft", "photo"], "paintbrush"),
+        (["mind", "medit", "calm", "spirit", "pray", "gratitud"], "leaf"),
+        (["money", "financ", "budget", "saving", "invest"], "dollarsign.circle"),
+        (["home", "house", "chore", "clean", "garden"], "house"),
+        (["family", "friend", "social", "people", "relationship"], "person.2"),
+        (["code", "coding", "develop", "program", "software", "tech", "rust", "swift"], "chevron.left.forwardslash.chevron.right"),
+        (["travel", "trip"], "airplane"),
+        (["project"], "shippingbox"),
+    ]
+
     public init(id: UUID = UUID(), name: String, symbol: String = Self.defaultSymbol, color: GoalColor = .gray, details: String = "",
                 sortOrder: Double = 0, createdAt: Date = .now, archivedAt: Date? = nil) {
         self.id = id
