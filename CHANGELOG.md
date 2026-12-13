@@ -7,6 +7,10 @@ All notable changes to Momentum are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- Tell Claude to add and log things in Momentum: an MCP server on your Mac lets Claude list your
+  goals and today's progress, add or change goals, log progress, and check off milestones. It
+  works through the sync folder, so changes reach every device. Set it up with
+  `scripts/install-mcp.sh`.
 - Log progress the way each goal tracks it. A goal counted in lessons (or modules, classes,
   lectures) keeps your place in a course, one counted in episodes or videos your place in a series,
   and a time goal your place in a video of known length. The Log sheet asks how much you did or
