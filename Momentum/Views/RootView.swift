@@ -89,6 +89,14 @@ struct RootView: View {
             } else {
                 TodayView()
             }
+        case .board:
+            BoardView { destination in
+                switch destination {
+                case .goal(let id): store.route = .goal(id)
+                case .project(let id): store.route = .project(id)
+                case .note: break
+                }
+            }
         case .insights:
             InsightsView()
         case .journal:

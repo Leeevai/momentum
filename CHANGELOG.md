@@ -7,8 +7,9 @@ All notable changes to Momentum are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
-- Notes, and a board whose columns you choose, saved and synced with the rest of your data. The
-  screens for them come next.
+- A board: your goals, projects and notes in columns that scroll sideways, as on a GitHub
+  project. Drag cards between and within columns; add, rename, recolor, reorder or remove
+  columns; filter by kind and group. In the Mac sidebar, and a tab on iPhone.
 - On the Mac, a goal's or project's window shows where it sits under its title ("Learning ›
   Rust Projects"), Today's sections show how many goals they hold, and a project that's planned,
   paused or done says so in a badge.
