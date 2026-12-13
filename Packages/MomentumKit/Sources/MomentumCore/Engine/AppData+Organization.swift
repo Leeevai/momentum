@@ -111,11 +111,14 @@ extension AppData {
         }
     }
 
-    /// Removes a group. Its goals and projects stay, in no group.
+    /// Removes a group. Its goals, projects and notes stay, in no group.
     public mutating func deleteGroup(_ id: UUID) {
         let members = goals.filter { groupID(of: $0) == id }.map(\.id)
         for index in projects.indices where projects[index].groupID == id {
             projects[index].groupID = nil
+        }
+        for index in notes.indices where notes[index].groupID == id {
+            notes[index].groupID = nil
         }
         for goalID in members {
             updateGoal(goalID) { goal in
@@ -205,13 +208,18 @@ extension AppData {
         updateProject(id) { $0.archivedAt = nil }
     }
 
-    /// Removes a project. Its goals stay, in the project's group.
+    /// Removes a project. Its goals and notes stay, in the project's group.
     public mutating func deleteProject(_ id: UUID) {
         guard let project = project(id) else { return }
         for goalID in goals.filter({ $0.projectID == id }).map(\.id) {
             updateGoal(goalID) { $0.projectID = nil; $0.groupID = project.groupID }
         }
+        for index in notes.indices where notes[index].projectID == id {
+            notes[index].projectID = nil
+            notes[index].groupID = project.groupID
+        }
         projects.removeAll { $0.id == id }
+        boardCards.removeAll { $0.id == id }
     }
 
     /// Puts the projects in this order; projects not listed keep their place after them.
