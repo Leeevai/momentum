@@ -19,12 +19,16 @@ struct RootView: View {
         }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button {
-                    store.sheet = .newGoal
+                Menu {
+                    Button { store.sheet = .newGoal } label: { Label("New Goal", systemImage: "target") }
+                    Button { store.sheet = .project(nil, groupID: nil) } label: { Label("New Project…", systemImage: Project.defaultSymbol) }
+                    Button { store.sheet = .group(nil) } label: { Label("New Group…", systemImage: GoalGroup.defaultSymbol) }
                 } label: {
                     Label("New Goal", systemImage: "plus")
+                } primaryAction: {
+                    store.sheet = .newGoal
                 }
-                .help("New goal (⌘N)")
+                .help("New goal (⌘N); hold for a project or a group")
             }
         }
         .darkWindowChrome()
@@ -78,6 +82,13 @@ struct RootView: View {
             } else {
                 TodayView()
             }
+        case .project(let id):
+            if let project = store.data.project(id) {
+                ProjectDetailView(project: project)
+                    .id(id)
+            } else {
+                TodayView()
+            }
         case .insights:
             InsightsView()
         case .journal:
@@ -118,6 +129,10 @@ private struct SheetContent: View {
             ReflectSheet(day: day)
         case .review:
             WeekReviewSheet()
+        case .group(let group):
+            GroupEditor(group: group)
+        case .project(let project, let groupID):
+            ProjectEditor(project: project, groupID: groupID)
         }
     }
 }
