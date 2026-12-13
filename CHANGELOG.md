@@ -7,6 +7,8 @@ All notable changes to Momentum are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- Claude can keep your notes and board too: write, find, edit and pin notes, see the board, move
+  goals, projects and notes between columns, and add or change columns.
 - Notes, and a board whose columns you choose, saved and synced with the rest of your data. The
   screens for them come next.
 - On the Mac, a goal's or project's window shows where it sits under its title ("Learning ›
