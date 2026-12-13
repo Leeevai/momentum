@@ -61,8 +61,11 @@ struct MobileTodayView: View {
                     Button { showsSettings = true } label: { Label("Settings", systemImage: "gearshape") }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
+                    // A plain menu, not one with a tap action: what else + makes was otherwise
+                    // only behind a long press.
                     Menu {
                         Button { store.sheet = .newGoal } label: { Label("New Goal", systemImage: "target") }
+                        Button { store.showNote(store.newNote()) } label: { Label("New Note", systemImage: "square.and.pencil") }
                         Button { store.sheet = .importTodos(link: nil) } label: {
                             Label("To-dos from Videos", systemImage: "play.rectangle.on.rectangle")
                         }
@@ -70,9 +73,7 @@ struct MobileTodayView: View {
                         Button { store.sheet = .project(nil, groupID: nil) } label: { Label("New Project", systemImage: Project.defaultSymbol) }
                         Button { store.sheet = .group(nil) } label: { Label("New Group", systemImage: GoalGroup.defaultSymbol) }
                     } label: {
-                        Label("New Goal", systemImage: "plus")
-                    } primaryAction: {
-                        store.sheet = .newGoal
+                        Label("Add", systemImage: "plus")
                     }
                 }
             }

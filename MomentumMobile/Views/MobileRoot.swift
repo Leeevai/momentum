@@ -145,7 +145,13 @@ struct MobileRoot: View {
         case .goal(let id):
             tab = .today
             if todayPath.last != id { todayPath = [id] }
-        case .notes: tab = .notes
+        case .notes:
+            tab = .notes
+            // A note opened from elsewhere (Today's menu, a project) opens on top of the list.
+            if let id = store.selectedNoteID, store.data.note(id) != nil {
+                if notesPath.last != id { notesPath = [id] }
+                store.selectedNoteID = nil
+            }
         case .board: tab = .board
         case .journal: tab = .journal
         case .insights: tab = .insights
