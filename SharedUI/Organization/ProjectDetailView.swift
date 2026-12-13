@@ -36,6 +36,10 @@ struct ProjectDetailView: View {
         #if os(macOS)
         .navigationSubtitle([project.groupID.flatMap { store.data.group($0)?.name }, project.status.title].compactMap { $0 }
             .joined(separator: " · "))
+        #else
+        // The header already names the project in large type; the bar keeps a small title, as
+        // a goal's page does.
+        .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar { toolbar }
         .confirmationDialog("Delete \(project.name)?", isPresented: $confirmingDelete, titleVisibility: .visible) {
@@ -84,7 +88,7 @@ struct ProjectDetailView: View {
     @ViewBuilder
     private func facts(_ progress: ProgressEngine.ProjectProgress) -> some View {
         if let group = project.groupID.flatMap(store.data.group) {
-            Label(group.name, systemImage: group.symbol)
+            Label { Text(group.name) } icon: { OrganizationIcon(symbol: group.symbol, color: group.color, size: 14) }
         }
         if let due = project.dueDate {
             Text(dueText(due, progress))
