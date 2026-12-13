@@ -70,6 +70,22 @@ sits in a group. A goal is in a project (and so in its group), or straight in a 
 - **Order lives in the records** (`sortOrder`), so a reorder is a change to the records it moved,
   and syncs like any other.
 
+### Notes and the board
+
+`AppData.notes` are free text, on their own or in a group or project (a note in a project is in the
+project's group, `AppData.groupID(of: Note)`). The board shows goals, projects and notes in
+columns, as a GitHub project does:
+
+- **Columns** (`AppData.boardColumns`) are the person's own. A file with none shows To do, Doing and
+  Done (`BoardColumn.defaults`), which have fixed ids: the first column edit stores them, and two
+  devices doing so agree. Stamps compare the columns as shown, so storing the defaults stamps only
+  the column that changed.
+- **Cards** (`AppData.boardCards`) record where an item sits, by the item's id, apart from the item.
+  A move on one device and an edit of the goal on another touch different records, so both stand.
+  An item with no card, or a card in a column that's gone, is in "No status".
+- **Order** is a card's `sortOrder`: a move takes the midpoint between its new neighbors, so it
+  changes one record, and numbers the column afresh only when no room is left between them.
+
 ## Progress is derived, not stored
 
 The file stores facts: log entries (with a date, an amount in base units, an optional note, book

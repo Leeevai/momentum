@@ -412,12 +412,18 @@ public struct AppData: Codable, Equatable, Sendable {
     /// The groups made or edited; categories make the rest (see `allGroups`).
     public var groups: [GoalGroup]
     public var projects: [Project]
+    public var notes: [Note]
+    /// The board's columns as edited; none means the defaults (see `columns`).
+    public var boardColumns: [BoardColumn]
+    /// Where goals, projects and notes sit on the board; an item without one is in "No status".
+    public var boardCards: [BoardCard]
     /// Change stamps and deletions, for merging copies from other devices.
     public var sync: SyncState
 
     public init(goals: [Goal] = [], entries: [LogEntry] = [], session: FocusSession? = nil, rest: RestPeriod? = nil,
                 preferences: Preferences = Preferences(), journal: [JournalEntry] = [], achievements: [String: Date] = [:],
-                groups: [GoalGroup] = [], projects: [Project] = [], sync: SyncState = SyncState()) {
+                groups: [GoalGroup] = [], projects: [Project] = [], notes: [Note] = [], boardColumns: [BoardColumn] = [],
+                boardCards: [BoardCard] = [], sync: SyncState = SyncState()) {
         self.version = Self.currentVersion
         self.goals = goals
         self.entries = entries
@@ -428,11 +434,15 @@ public struct AppData: Codable, Equatable, Sendable {
         self.achievements = achievements
         self.groups = groups
         self.projects = projects
+        self.notes = notes
+        self.boardColumns = boardColumns
+        self.boardCards = boardCards
         self.sync = sync
     }
 
     private enum CodingKeys: String, CodingKey {
-        case version, goals, entries, session, rest, preferences, journal, achievements, groups, projects, sync
+        case version, goals, entries, session, rest, preferences, journal, achievements, groups, projects, notes, boardColumns,
+             boardCards, sync
     }
 
     public init(from decoder: Decoder) throws {
@@ -448,6 +458,10 @@ public struct AppData: Codable, Equatable, Sendable {
         // Absent before groups and projects; a damaged one is dropped, not the file.
         groups = (try? c.decodeLossy(.groups)) ?? []
         projects = (try? c.decodeLossy(.projects)) ?? []
+        // Absent before notes and the board.
+        notes = (try? c.decodeLossy(.notes)) ?? []
+        boardColumns = (try? c.decodeLossy(.boardColumns)) ?? []
+        boardCards = (try? c.decodeLossy(.boardCards)) ?? []
         sync = (try? c.decode(.sync, default: SyncState())) ?? SyncState()
     }
 }

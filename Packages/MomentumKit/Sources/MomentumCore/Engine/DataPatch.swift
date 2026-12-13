@@ -14,6 +14,9 @@ public struct DataPatch: Sendable {
     private var journal: [DayID: Change<JournalEntry>] = [:]
     private var groups: [UUID: Change<GoalGroup>] = [:]
     private var projects: [UUID: Change<Project>] = [:]
+    private var notes: [UUID: Change<Note>] = [:]
+    private var boardColumns: [UUID: Change<BoardColumn>] = [:]
+    private var boardCards: [UUID: Change<BoardCard>] = [:]
     private var session: Change<FocusSession>?
     private var rest: Change<RestPeriod>?
     private var preferences: Change<Preferences>?
@@ -58,6 +61,9 @@ public struct DataPatch: Sendable {
         for id in Set(oldProjects.keys).union(newProjects.keys) where oldProjects[id] != newProjects[id] {
             projects[id] = Change(before: oldProjects[id], after: newProjects[id])
         }
+        notes = Self.changes(before.notes, after.notes)
+        boardColumns = Self.changes(before.boardColumns, after.boardColumns)
+        boardCards = Self.changes(before.boardCards, after.boardCards)
         if before.session != after.session { session = Change(before: before.session, after: after.session) }
         if before.rest != after.rest { rest = Change(before: before.rest, after: after.rest) }
         if before.preferences != after.preferences { preferences = Change(before: before.preferences, after: after.preferences) }
@@ -65,6 +71,7 @@ public struct DataPatch: Sendable {
 
     public var isEmpty: Bool {
         goals.isEmpty && entries.isEmpty && journal.isEmpty && groups.isEmpty && projects.isEmpty
+            && notes.isEmpty && boardColumns.isEmpty && boardCards.isEmpty
             && session == nil && rest == nil && preferences == nil && order == nil
     }
 
@@ -76,6 +83,9 @@ public struct DataPatch: Sendable {
         patch.journal = journal.mapValues(\.reversed)
         patch.groups = groups.mapValues(\.reversed)
         patch.projects = projects.mapValues(\.reversed)
+        patch.notes = notes.mapValues(\.reversed)
+        patch.boardColumns = boardColumns.mapValues(\.reversed)
+        patch.boardCards = boardCards.mapValues(\.reversed)
         patch.session = session?.reversed
         patch.rest = rest?.reversed
         patch.preferences = preferences?.reversed
@@ -137,6 +147,9 @@ public struct DataPatch: Sendable {
         // returns as it was.
         data.groups = Self.reverted(data.groups, groups)
         data.projects = Self.reverted(data.projects, projects)
+        data.notes = Self.reverted(data.notes, notes)
+        data.boardColumns = Self.reverted(data.boardColumns, boardColumns)
+        data.boardCards = Self.reverted(data.boardCards, boardCards)
         // The break goes back only if it is still the one this action left, and never on top of
         // a session started since.
         if let rest, data.rest == rest.after, rest.before == nil || data.session == nil {
@@ -175,6 +188,18 @@ public struct DataPatch: Sendable {
             if let previous = change.before { result.append(previous) }
         }
         return result.sorted { ($0.sortOrder, $0.createdAt, $0.id.uuidString) < ($1.sortOrder, $1.createdAt, $1.id.uuidString) }
+    }
+
+    /// What changed between two lists of records, by id.
+    private static func changes<T: Identifiable & Equatable & Sendable>(_ before: [T], _ after: [T]) -> [UUID: Change<T>] where T.ID == UUID {
+        guard before != after else { return [:] }
+        let old = byID(before)
+        let new = byID(after)
+        var result: [UUID: Change<T>] = [:]
+        for id in Set(old.keys).union(new.keys) where old[id] != new[id] {
+            result[id] = Change(before: old[id], after: new[id])
+        }
+        return result
     }
 
     private static func byID<T: Identifiable>(_ items: [T]) -> [T.ID: T] {

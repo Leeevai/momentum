@@ -65,6 +65,9 @@ public struct SyncState: Codable, Equatable, Sendable {
     public static func journal(_ day: DayID) -> String { "journal:\(day)" }
     public static func group(_ id: UUID) -> String { "group:\(id.uuidString)" }
     public static func project(_ id: UUID) -> String { "project:\(id.uuidString)" }
+    public static func note(_ id: UUID) -> String { "note:\(id.uuidString)" }
+    public static func boardColumn(_ id: UUID) -> String { "column:\(id.uuidString)" }
+    public static func boardCard(_ id: UUID) -> String { "card:\(id.uuidString)" }
     public static let session = "session"
     public static let rest = "rest"
     public static let preferences = "preferences"
@@ -157,6 +160,15 @@ public enum SyncStamper {
             for (id, project) in new where old[id] != project { changed(SyncState.project(id)) }
             for id in old.keys where new[id] == nil { removed(SyncState.project(id)) }
         }
+        // Notes, board columns and cards the same way: a card moved on one device and the goal
+        // it shows edited on another are different records, so both changes stand.
+        stampRecords(before.notes, after.notes, key: SyncState.note, changed: changed, removed: removed)
+        // Columns as shown, defaults included: storing the defaults for a first edit stamps only the
+        // column that edit changed, so it can't override another device's rename of the others.
+        if before.boardColumns != after.boardColumns {
+            stampRecords(before.columns, after.columns, key: SyncState.boardColumn, changed: changed, removed: removed)
+        }
+        stampRecords(before.boardCards, after.boardCards, key: SyncState.boardCard, changed: changed, removed: removed)
 
         if before.session != after.session {
             sync.stamps[SyncState.session] = now
@@ -184,5 +196,16 @@ public enum SyncStamper {
             sync.resumedSessions = sync.resumedSessions.filter { now.timeIntervalSince($0.value) < SyncState.tombstoneLifetime }
         }
         after.sync = sync
+    }
+
+    /// Stamps each record of one kind that differs, and leaves a tombstone for each one removed.
+    private static func stampRecords<T: Identifiable & Equatable>(
+        _ before: [T], _ after: [T], key: (UUID) -> String, changed: (String) -> Void, removed: (String) -> Void
+    ) where T.ID == UUID {
+        guard before != after else { return }
+        let old = Dictionary(before.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let new = Dictionary(after.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        for (id, record) in new where old[id] != record { changed(key(id)) }
+        for id in old.keys where new[id] == nil { removed(key(id)) }
     }
 }
