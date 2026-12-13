@@ -67,7 +67,7 @@ struct SessionRatingBanner: View {
         .frame(maxWidth: 420)
         .glassCard(tint: chosen?.tint ?? rating.goal.tint, padding: 14)
         // Solid enough to read over whatever is underneath, and lifted off it.
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.regularMaterial))
+        .background(RoundedRectangle(cornerRadius: GlassTokens.surfaceRadius, style: .continuous).fill(.regularMaterial))
         .shadow(color: .black.opacity(0.18), radius: 24, y: 10)
         .padding(.horizontal, 16)
         .task(id: rating.id) {
@@ -96,11 +96,11 @@ struct SessionRatingBanner: View {
             .padding(.vertical, 10)
             .foregroundStyle(quality.tint)
             .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                RoundedRectangle(cornerRadius: GlassTokens.controlRadius, style: .continuous)
                     .fill(quality.tint.opacity(isChosen ? 0.3 : 0.12))
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                RoundedRectangle(cornerRadius: GlassTokens.controlRadius, style: .continuous)
                     .strokeBorder(quality.tint.opacity(isChosen ? 0.6 : 0), lineWidth: 1.5)
             )
             .scaleEffect(isChosen ? 1.04 : 1)

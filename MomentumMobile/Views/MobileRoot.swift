@@ -41,6 +41,7 @@ struct MobileRoot: View {
         return content
             .sheet(item: bindable.sheet) { route in
                 MobileSheet(route: route)
+                    .darkGround()
             }
             .fullScreenCover(isPresented: bindable.isFocusModePresented) {
                 FocusModeView { store.isFocusModePresented = false }
@@ -55,6 +56,7 @@ struct MobileRoot: View {
             } message: { _ in
                 Text("This removes the goal and all of its history. Archive it instead to keep its history.")
             }
+            .combineGoalsConfirmation(store)
     }
 
     /// Keeps the selected tab, the Today path and the store's route in step both ways.
@@ -117,6 +119,9 @@ struct MobileRoot: View {
         case .journal: tab = .journal
         case .insights: tab = .insights
         case .awards: tab = .awards
+        case .project:
+            // Projects open from Settings › Goals on iPhone.
+            tab = .today
         case .today:
             tab = .today
             if !todayPath.isEmpty { todayPath = [] }
@@ -158,7 +163,7 @@ struct MobileSheet: View {
             case .link(let goalID, let link):
                 LinkEditor(goalID: goalID, link: link)
             case .book(let goalID, let book):
-                BookEditor(goalID: goalID, book: book)
+                BookEditor(goalID: goalID, book: book, follows: store.goal(goalID)?.follows ?? .book)
             case .share(let goal):
                 ShareCardSheet(goal: goal)
             case .plan(let day):
@@ -167,6 +172,8 @@ struct MobileSheet: View {
                 ReflectSheet(day: day)
             case .review:
                 WeekReviewSheet()
+            case .group, .project:
+                OrganizationSheet(route: route)
             }
         }
         .presentationDragIndicator(.visible)

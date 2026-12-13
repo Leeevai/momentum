@@ -13,6 +13,7 @@ enum Route: Hashable {
     case insights
     case awards
     case goal(UUID)
+    case project(UUID)
 }
 
 enum SheetRoute: Identifiable {
@@ -31,6 +32,10 @@ enum SheetRoute: Identifiable {
     case reflect(DayID)
     /// The last seven days, looked back on.
     case review
+    /// A group to edit, or nil for a new one.
+    case group(GoalGroup?)
+    /// A project to edit, or nil for a new one in `groupID`.
+    case project(Project?, groupID: UUID?)
 
     var id: String {
         switch self {
@@ -45,8 +50,16 @@ enum SheetRoute: Identifiable {
         case .plan(let day): "plan-\(day)"
         case .reflect(let day): "reflect-\(day)"
         case .review: "review"
+        case .group(let group): "group-\(group?.id.uuidString ?? "new")"
+        case .project(let project, let group): "project-\(project?.id.uuidString ?? "new-\(group?.uuidString ?? "")")"
         }
     }
+}
+
+/// One goal about to go into another, awaiting confirmation.
+struct GoalCombination: Equatable {
+    let source: Goal
+    let target: Goal
 }
 
 /// A goal that just reached its target, for the celebration overlay.
@@ -87,6 +100,8 @@ final class GoalStore {
     private(set) var now = Date()
     var route: Route? = .today
     var sheet: SheetRoute?
+    /// A project the next new goal goes into, when it was started from that project's page.
+    var newGoalProjectID: UUID?
     var celebration: Celebration?
     var toast: Toast?
     /// The user's latest change, for haptics.
@@ -99,6 +114,8 @@ final class GoalStore {
     private(set) var dismissedTips: Set<String> = []
     /// A goal awaiting delete confirmation.
     var confirmingDelete: Goal?
+    /// Two goals awaiting confirmation that the first goes into the second.
+    var confirmingCombine: GoalCombination?
     /// Text typed in the sidebar search field.
     var searchText = ""
     /// The categories the current macOS Focus asks for, if a Focus filter is on.
@@ -157,6 +174,7 @@ final class GoalStore {
             sync = FolderSync(store: self)
             #if os(iOS)
             LiveActivitySync.catchUpHandler = { FolderSync.catchUpFromFolder() }
+            LiveActivitySync.publishHandler = { FolderSync.publish() }
             #endif
             // The widgets may still show a timeline from an earlier build, or placeholders after
             // reloads the system gave up on; opening the app redraws them.
@@ -316,6 +334,7 @@ final class GoalStore {
         effects.dataDidChange(from: previousData, to: newData, engine: engine, fromAnotherDevice: fromAnotherDevice)
         if userInitiated { celebrateNewCompletions(from: previousData, to: newData) }
         if case .goal(let id) = route, newData.goal(id) == nil { route = .today }
+        if case .project(let id) = route, newData.project(id) == nil { route = .today }
         sync?.localDataDidChange()
         GoalSpotlight.update(from: newData)
         onChange?(engine)
@@ -664,8 +683,9 @@ extension GoalStore {
 
     func quickAdd(_ goal: Goal) { perform("Log Progress") { $0.quickAdd(to: goal.id) } }
 
-    func log(_ amount: Double, for goal: Goal, at date: Date, note: String) {
-        perform("Log Progress") { $0.log(amount, for: goal.id, at: date, note: note) }
+    func log(_ amount: Double, for goal: Goal, at date: Date, note: String, duration: TimeInterval? = nil) {
+        // On a goal that follows something (a book, a course, a video), its position moves too.
+        perform("Log Progress") { $0.logReading(amount, for: goal.id, at: date, note: note, duration: duration) }
     }
 
     func deleteEntry(_ entry: LogEntry) { perform("Delete Entry") { $0.deleteEntry(entry.id) } }
@@ -676,6 +696,19 @@ extension GoalStore {
 
     func delete(_ goal: Goal) {
         perform("Delete Goal") { $0.deleteGoal(goal.id) }
+    }
+
+    /// The active goals `goal` can go into: the same kind, and for amounts the same unit.
+    func combineTargets(for goal: Goal) -> [Goal] {
+        engine.activeGoals.filter { data.canCombine(goal.id, into: $0.id) }
+    }
+
+    /// Moves `source`'s history into `target` and removes it, as one undoable change. A page
+    /// showing `source` moves to `target`.
+    func combine(_ source: Goal, into target: Goal) {
+        let showsSource = route == .goal(source.id)
+        perform("Combine Goals") { $0.combineGoal(source.id, into: target.id) }
+        if showsSource, goal(target.id) != nil { route = .goal(target.id) }
     }
 
     func duplicate(_ goal: Goal) {
