@@ -66,6 +66,8 @@ All notable changes to Momentum are recorded here. The format follows
   your Mac without the app being opened.
 
 ### Changed
+- Groups made from a goal's category show an icon their name suggests, like a briefcase for Work
+  or books for Reading, in the color of their first goal, instead of a gray folder.
 - Widgets use less memory with many of them on screen, so iOS is less likely to stop them and
   leave them showing old progress.
 - A cleaner, more structured look, after Cloudflare's dashboard: panes are solid under a crisp

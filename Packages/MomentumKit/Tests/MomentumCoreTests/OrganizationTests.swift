@@ -65,6 +65,41 @@ struct CategoryGroupTests {
         #expect(swim == health)
     }
 
+    @Test("A category's group gets an icon from its name and its first goal's color")
+    func categoryGroupLook() {
+        var run = named("Run", category: "Fitness")
+        run.color = .green
+        var swim = named("Swim", category: "Fitness")
+        swim.color = .blue
+        let data = AppData(goals: [run, swim, named("Sell", category: "Profit"), named("Ship", category: "Side projects")])
+        let looks = data.allGroups().map { "\($0.name): \($0.symbol)" }
+        let color = data.allGroups().first?.color
+        #expect(looks == ["Fitness: figure.run", "Profit: folder", "Side projects: shippingbox"])
+        #expect(color == .green)
+    }
+
+    @Test("An icon comes from the start of a word, so a name suggests only what it says", arguments: [
+        ("Work", "briefcase"), ("Workouts", "figure.run"), ("Reading", "books.vertical"), ("Learning Rust", "graduationcap"),
+        ("Mindfulness", "leaf"), ("Creative", "paintbrush"), ("Profit", "folder"), ("", "folder"),
+    ])
+    func suggestedSymbol(name: String, symbol: String) {
+        #expect(GoalGroup.suggestedSymbol(for: name) == symbol)
+    }
+
+    @Test("Storing a category's group keeps its icon and color; a stored group keeps its own")
+    func storedGroupKeepsLook() throws {
+        var read = named("Read", category: "Reading")
+        read.color = .orange
+        var data = AppData(goals: [read])
+        let id = GoalGroup.categoryGroupID("Reading")
+        data.updateGroup(id) { $0.details = "Books" }
+        let stored = try #require(data.storedGroup(id))
+        #expect(stored.symbol == "books.vertical")
+        #expect(stored.color == .orange)
+        data.updateGroup(id) { $0.symbol = "star" }
+        #expect(data.group(id)?.symbol == "star")
+    }
+
     @Test("Renaming a category's group stores it under the same id and renames its goals' category")
     func renameCategoryGroup() throws {
         var data = AppData(goals: [named("Run", category: "Health"), named("Swim", category: "Health"), named("Code", category: "Work")])

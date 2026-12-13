@@ -9,7 +9,8 @@ extension AppData {
     public func project(_ id: UUID) -> Project? { projects.first { $0.id == id } }
 
     /// Every group, in order: those stored, and one for each category that no stored group stands
-    /// for yet, placed where its first goal comes in the goals' order. Archived ones only when asked.
+    /// for yet, placed where its first goal comes in the goals' order, with an icon its name suggests
+    /// and its first goal's color. Archived ones only when asked.
     public func allGroups(includingArchived: Bool = false) -> [GoalGroup] {
         var result = groups.filter { includingArchived || !$0.isArchived }
         var known = Set(groups.map(\.id))
@@ -19,7 +20,8 @@ extension AppData {
             let id = GoalGroup.categoryGroupID(category)
             // Only a goal its category places: one in a project or a stored group is there instead.
             guard groupID(of: goal) == id, known.insert(id).inserted else { continue }
-            result.append(GoalGroup(id: id, name: category, sortOrder: Double(index), createdAt: goal.createdAt))
+            result.append(GoalGroup(id: id, name: category, symbol: GoalGroup.suggestedSymbol(for: category), color: goal.color,
+                                    sortOrder: Double(index), createdAt: goal.createdAt))
         }
         return result.sorted(by: Self.ordered)
     }
