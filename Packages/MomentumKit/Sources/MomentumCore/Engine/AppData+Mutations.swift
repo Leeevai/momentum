@@ -29,6 +29,48 @@ extension AppData {
         if rest?.goalID == id { rest = nil }
     }
 
+    /// Whether `sourceID`'s history can move into `targetID`: two different goals that count the
+    /// same way (time with time, an amount with the same unit), with no timer or break running on
+    /// the one that would go.
+    public func canCombine(_ sourceID: UUID, into targetID: UUID) -> Bool {
+        guard sourceID != targetID, let source = goal(sourceID), let target = goal(targetID), source.kind == target.kind,
+              session?.goalID != sourceID, rest?.goalID != sourceID else { return false }
+        guard source.kind == .amount else { return true }
+        func normalized(_ unit: String) -> String { unit.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+        return normalized(source.unit) == normalized(target.unit)
+    }
+
+    /// Moves everything recorded on `sourceID` into `targetID` and removes it, for two copies of
+    /// one goal (made on two devices before they synced). Its log entries move over unchanged but
+    /// for their goal, its milestones, books and links join the target's, goals stacked after it
+    /// and days that made it a priority follow the target. The target keeps its own name, target,
+    /// schedule, color, breaks, challenge and reminder.
+    public mutating func combineGoal(_ sourceID: UUID, into targetID: UUID) {
+        guard canCombine(sourceID, into: targetID), let source = goal(sourceID) else { return }
+        for index in entries.indices where entries[index].goalID == sourceID {
+            entries[index].goalID = targetID
+        }
+        updateGoal(targetID) { target in
+            let milestones = Set(target.milestones.map(\.id))
+            target.milestones += source.milestones.filter { !milestones.contains($0.id) }
+            let books = Set(target.books.map(\.id))
+            target.books += source.books.filter { !books.contains($0.id) }
+            let links = Set(target.links.map(\.url))
+            target.links += source.links.filter { !links.contains($0.url) }
+        }
+        for index in goals.indices where goals[index].stackAfter == sourceID {
+            goals[index].stackAfter = goals[index].id == targetID ? nil : targetID
+        }
+        for index in journal.indices where journal[index].priorities.contains(sourceID) {
+            var seen = Set<UUID>()
+            journal[index].priorities = journal[index].priorities
+                .map { $0 == sourceID ? targetID : $0 }
+                .filter { seen.insert($0).inserted }
+        }
+        // Not `deleteGoal`, which would take the entries just moved with it.
+        goals.removeAll { $0.id == sourceID }
+    }
+
     /// Copies a goal's settings, links, milestones and books (reset to unread), without history.
     @discardableResult
     public mutating func duplicateGoal(_ id: UUID, at now: Date = .now) -> Goal? {
@@ -92,17 +134,20 @@ extension AppData {
     public static let entryLimit: Double = 1_000_000_000
 
     /// Records progress. Zero amounts are ignored; negative ones are corrections. An amount that
-    /// isn't a number, or is beyond `entryLimit`, is refused.
+    /// isn't a number, or is beyond `entryLimit`, is refused. A `duration` is kept for progress
+    /// that isn't time itself (a workout, a run); a time goal's amount is already its duration.
     @discardableResult
-    public mutating func log(_ amount: Double, for goalID: UUID, at date: Date = .now, note: String = "", source: LogEntry.Source = .manual, bookID: UUID? = nil) -> LogEntry? {
-        guard amount != 0, amount.isFinite, abs(amount) <= Self.entryLimit, goal(goalID) != nil else { return nil }
-        let entry = LogEntry(goalID: goalID, date: date, amount: amount, source: source, note: note, bookID: bookID)
+    public mutating func log(_ amount: Double, for goalID: UUID, at date: Date = .now, note: String = "", source: LogEntry.Source = .manual,
+                             bookID: UUID? = nil, duration: TimeInterval? = nil) -> LogEntry? {
+        guard amount != 0, amount.isFinite, abs(amount) <= Self.entryLimit, let goal = goal(goalID) else { return nil }
+        let entry = LogEntry(goalID: goalID, date: date, amount: amount, source: source, note: note, bookID: bookID,
+                             duration: goal.kind == .time ? nil : duration)
         entries.append(entry)
         return entry
     }
 
     /// The one-tap action for a goal: a check-in, its quick-add step, the next milestone,
-    /// or pages in the current book.
+    /// or progress in what it follows (pages in the current book, a lesson in the course).
     public mutating func quickAdd(to goalID: UUID, at now: Date = .now) {
         guard let goal = goal(goalID) else { return }
         switch goal.kind {
@@ -113,8 +158,32 @@ extension AppData {
                 logPages(Int(goal.quickAddStep.rounded()), in: book.id, of: goalID, at: now)
             }
         case .time, .count, .amount:
-            log(goal.quickAddStep, for: goalID, at: now)
+            logReading(goal.quickAddStep, for: goalID, at: now)
         }
+    }
+
+    /// Logs an amount on a goal; on a goal that follows something (`Goal.follows`) with an item in
+    /// progress, it's progress in that item, and the item's position moves with it: pages read in
+    /// the book, lessons done in the course, episodes watched, time watched in the video. The whole
+    /// amount counts toward the goal, whatever's left of the item (the rest goes to the next one);
+    /// the position stops at the end, and the item is finished there. Timer sessions don't come
+    /// through here, so they never move a video's position.
+    @discardableResult
+    public mutating func logReading(_ amount: Double, for goalID: UUID, at date: Date = .now, note: String = "",
+                                    duration: TimeInterval? = nil) -> LogEntry? {
+        guard let goal = goal(goalID), goal.follows != nil, let book = goal.currentBook else {
+            return log(amount, for: goalID, at: date, note: note, duration: duration)
+        }
+        guard let entry = log(amount, for: goalID, at: date, note: note, bookID: book.id, duration: duration) else { return nil }
+        let moved = max(0, book.currentPage + Int(min(max(amount, -1_000_000), 1_000_000).rounded()))
+        // A page count that isn't positive (a damaged import) is no page count.
+        let total = book.totalPages.flatMap { $0 > 0 ? $0 : nil }
+        let page = total.map { min($0, moved) } ?? moved
+        updateBook(book.id, in: goalID) { $0.currentPage = page }
+        if let total, page >= total {
+            finishBook(book.id, in: goalID, at: date)
+        }
+        return entry
     }
 
     public mutating func deleteEntry(_ id: UUID) {
@@ -414,10 +483,12 @@ extension AppData {
         }
     }
 
-    /// Moves the bookmark to `page`, logging the difference.
-    public mutating func setPage(_ page: Int, in bookID: UUID, of goalID: UUID, at now: Date = .now) {
+    /// Moves the bookmark to `page`, logging the difference. On a goal that follows a course, a
+    /// series or a video, it's the position in the goal's own unit: "finished lesson 7", "watched
+    /// up to episode 5", or the second a video was watched up to.
+    public mutating func setPage(_ page: Int, in bookID: UUID, of goalID: UUID, at now: Date = .now, note: String = "") {
         guard let book = goal(goalID)?.books.first(where: { $0.id == bookID }) else { return }
-        logPages(page - book.currentPage, in: bookID, of: goalID, at: now)
+        logPages(page - book.currentPage, in: bookID, of: goalID, at: now, note: note)
     }
 
     private mutating func updateBook(_ bookID: UUID, in goalID: UUID, _ change: (inout Book) -> Void) {

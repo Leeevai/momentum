@@ -16,21 +16,6 @@ struct BooksSection: View {
         let abandoned = goal.books.filter { $0.status == .abandoned }
 
         VStack(alignment: .leading, spacing: 16) {
-            SectionTitle("Library", systemImage: "books.vertical", trailing: AnyView(
-                HStack(spacing: 8) {
-                    Button { picksExport = true } label: {
-                        Label("Import", systemImage: "square.and.arrow.down")
-                    }
-                    .secondaryActionStyle(goal.tint, compact: true)
-                    .help("Import a Goodreads library export (CSV)")
-                    Button {
-                        store.sheet = .book(goalID: goal.id, book: nil)
-                    } label: {
-                        Label("Add book", systemImage: "plus")
-                    }
-                    .secondaryActionStyle(goal.tint, compact: true)
-                }
-            ))
             if let importMessage {
                 Label(importMessage, systemImage: "info.circle")
                     .font(.callout)
@@ -46,7 +31,21 @@ struct BooksSection: View {
             shelf("Finished", books: finished)
             shelf("Set aside", books: abandoned)
         }
-        .glassCard(tint: goal.tint)
+        .panel("Library", trailing: AnyView(
+            HStack(spacing: 8) {
+                Button { picksExport = true } label: {
+                    Label("Import", systemImage: "square.and.arrow.down")
+                }
+                .secondaryActionStyle(goal.tint, compact: true)
+                .help("Import a Goodreads library export (CSV)")
+                Button {
+                    store.sheet = .book(goalID: goal.id, book: nil)
+                } label: {
+                    Label("Add book", systemImage: "plus")
+                }
+                .secondaryActionStyle(goal.tint, compact: true)
+            }
+        ), tint: goal.tint)
         .fileImporter(isPresented: $picksExport, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
             switch result {
             case .success(let url): importFromGoodreads(url)
@@ -150,7 +149,7 @@ private struct BookRow: View {
             }
         }
         .padding(8)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color.primary.opacity(isHovered ? 0.06 : 0.03)))
+        .background(RoundedRectangle(cornerRadius: GlassTokens.controlRadius).fill(Color.primary.opacity(isHovered ? 0.06 : 0.03)))
         .onHover { hovering in withAnimation(.easeOut(duration: 0.12)) { isHovered = hovering } }
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { store.sheet = .book(goalID: goal.id, book: book) }

@@ -29,20 +29,6 @@ struct MilestonesSection: View {
         // Time left across what's still to do, for to-dos made from videos.
         let remaining = goal.milestones.filter { !$0.isDone }.compactMap(\.duration).reduce(0, +)
         return VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("Milestones", systemImage: "flag.checkered", trailing: AnyView(
-                HStack(spacing: 10) {
-                    if remaining > 0 {
-                        Label("\(Formatting.duration(remaining)) left", systemImage: "clock")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                            .accessibilityLabel("\(Formatting.spokenDuration(remaining)) left")
-                    }
-                    Text("\(done)/\(goal.milestones.count)")
-                        .font(.callout.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                }
-                .monospacedDigit()
-            ))
             if !goal.milestones.isEmpty {
                 ProgressBar(progress: Double(done) / Double(goal.milestones.count), color: goal.color)
             }
@@ -61,7 +47,20 @@ struct MilestonesSection: View {
             }
             .padding(.vertical, 6)
         }
-        .glassCard(tint: goal.tint)
+        .panel("Milestones", trailing: AnyView(
+            HStack(spacing: 10) {
+                if remaining > 0 {
+                    Label("\(Formatting.duration(remaining)) left", systemImage: "clock")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel("\(Formatting.spokenDuration(remaining)) left")
+                }
+                Text("\(done)/\(goal.milestones.count)")
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .monospacedDigit()
+        ), tint: goal.tint)
     }
 
     private func add() {

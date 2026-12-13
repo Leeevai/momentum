@@ -4,28 +4,37 @@ import SwiftUI
 struct RootView: View {
     @Environment(GoalStore.self) private var store
     @Environment(\.undoManager) private var undoManager
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         @Bindable var store = store
         NavigationSplitView {
             Sidebar()
+                .darkGround()
                 .navigationSplitViewColumnWidth(min: 220, ideal: 250, max: 340)
         } detail: {
             detail
                 .frame(minWidth: 560)
+                .softScrollEdge(when: colorScheme == .dark)
         }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button {
-                    store.sheet = .newGoal
+                Menu {
+                    Button { store.sheet = .newGoal } label: { Label("New Goal", systemImage: "target") }
+                    Button { store.sheet = .project(nil, groupID: nil) } label: { Label("New Project…", systemImage: Project.defaultSymbol) }
+                    Button { store.sheet = .group(nil) } label: { Label("New Group…", systemImage: GoalGroup.defaultSymbol) }
                 } label: {
                     Label("New Goal", systemImage: "plus")
+                } primaryAction: {
+                    store.sheet = .newGoal
                 }
-                .help("New goal (⌘N)")
+                .help("New goal (⌘N); hold for a project or a group")
             }
         }
+        .darkWindowChrome()
         .sheet(item: $store.sheet) { route in
             SheetContent(route: route)
+                .darkGround()
         }
         .overlay {
             if let celebration = store.celebration {
@@ -58,6 +67,7 @@ struct RootView: View {
         } message: { _ in
             Text("This removes the goal and all of its history. You can undo it with ⌘Z, or archive the goal to keep its history.")
         }
+        .combineGoalsConfirmation(store)
         .onAppear { store.undoManager = undoManager }
         .onChange(of: undoManager) { _, manager in store.undoManager = manager }
     }
@@ -68,6 +78,13 @@ struct RootView: View {
         case .goal(let id):
             if let goal = store.goal(id) {
                 GoalDetailView(goal: goal)
+                    .id(id)
+            } else {
+                TodayView()
+            }
+        case .project(let id):
+            if let project = store.data.project(id) {
+                ProjectDetailView(project: project)
                     .id(id)
             } else {
                 TodayView()
@@ -103,7 +120,7 @@ private struct SheetContent: View {
         case .link(let goalID, let link):
             LinkEditor(goalID: goalID, link: link)
         case .book(let goalID, let book):
-            BookEditor(goalID: goalID, book: book)
+            BookEditor(goalID: goalID, book: book, follows: store.goal(goalID)?.follows ?? .book)
         case .share(let goal):
             ShareCardSheet(goal: goal)
         case .plan(let day):
@@ -112,6 +129,10 @@ private struct SheetContent: View {
             ReflectSheet(day: day)
         case .review:
             WeekReviewSheet()
+        case .group(let group):
+            GroupEditor(group: group)
+        case .project(let project, let groupID):
+            ProjectEditor(project: project, groupID: groupID)
         }
     }
 }
