@@ -20,35 +20,26 @@ struct ActivityChartCard: View {
         let peak = max(points.map(\.amount).max() ?? 0, dailyTarget.map { $0 * scale } ?? 0) / scale
 
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Label(goal.kind == .books ? "Pages read" : (isTime ? "Time per day" : "Per day"), systemImage: "chart.bar.fill")
-                    .font(.headline)
-                if let dailyTarget {
-                    HStack(spacing: 4) {
-                        Rectangle()
-                            .fill(goal.tint.opacity(0.7))
-                            .frame(width: 14, height: 1.5)
-                        Text("target \(isTime ? Formatting.duration(dailyTarget * 60) : Formatting.number(dailyTarget))")
+            if dailyTarget != nil || selected != nil {
+                HStack {
+                    if let dailyTarget {
+                        HStack(spacing: 4) {
+                            Rectangle()
+                                .fill(Color.primary.opacity(0.35))
+                                .frame(width: 14, height: 1)
+                            Text("target \(isTime ? Formatting.duration(dailyTarget * 60) : Formatting.number(dailyTarget))")
+                        }
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                     }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .padding(.leading, 6)
+                    Spacer()
+                    if let selected {
+                        Text("\(selected.day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())): \(goal.kind == .books ? "\(Formatting.number(selected.amount)) pages" : goal.format(selected.amount))")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
                 }
-                Spacer()
-                if let selected {
-                    Text("\(selected.day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())): \(goal.kind == .books ? "\(Formatting.number(selected.amount)) pages" : goal.format(selected.amount))")
-                        .font(.callout.weight(.medium))
-                        .foregroundStyle(goal.tint)
-                        .monospacedDigit()
-                }
-                Picker("Range", selection: $range) {
-                    Text("2W").tag(14)
-                    Text("1M").tag(30)
-                    Text("3M").tag(90)
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 140)
             }
             Chart {
                 ForEach(points) { point in
@@ -56,20 +47,20 @@ struct ActivityChartCard: View {
                         x: .value("Day", point.day, unit: .day),
                         y: .value("Amount", point.amount / scale)
                     )
-                    .foregroundStyle(goal.color.linear)
-                    .cornerRadius(range > 60 ? 1.5 : 4)
+                    .foregroundStyle(goal.color.swatch)
+                    .cornerRadius(range > 60 ? 1 : 3)
                     .opacity(selected == nil || selected?.day == point.day ? 1 : 0.45)
                 }
                 if let dailyTarget {
                     RuleMark(y: .value("Target", dailyTarget))
-                        .foregroundStyle(goal.tint.opacity(0.7))
-                        .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
+                        .foregroundStyle(Color.primary.opacity(0.35))
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
                 }
             }
             .chartXSelection(value: $selectedDay)
             .chartYAxis {
                 AxisMarks(position: .leading, values: isTime ? .stride(by: Self.minuteStride(for: peak)) : .automatic(desiredCount: 4)) { value in
-                    AxisGridLine().foregroundStyle(Color.primary.opacity(0.08))
+                    AxisGridLine().foregroundStyle(Color.primary.opacity(0.06))
                     AxisValueLabel {
                         if let number = value.as(Double.self) {
                             Text(isTime ? Formatting.duration(number * 60) : Formatting.number(number))
@@ -85,7 +76,17 @@ struct ActivityChartCard: View {
             .frame(height: 190)
             .animation(.easeInOut(duration: 0.35), value: range)
         }
-        .glassCard(tint: goal.tint)
+        .panel(goal.kind == .books ? "Pages read" : (isTime ? "Time per day" : "Per day"), trailing: AnyView(
+            Picker("Range", selection: $range) {
+                Text("2W").tag(14)
+                Text("1M").tag(30)
+                Text("3M").tag(90)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .controlSize(.small)
+            .frame(width: 132)
+        ))
     }
 
     /// Round gridlines for a minutes axis: 15m, 30m, 1h or 2h apart.
@@ -108,22 +109,6 @@ struct HeatmapCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Label("Activity", systemImage: "square.grid.3x3.fill")
-                    .font(.headline)
-                Spacer()
-                HStack(spacing: 3) {
-                    Text("Less")
-                    ForEach([0.0, 0.33, 0.66, 1.0], id: \.self) { level in
-                        RoundedRectangle(cornerRadius: 3)
-                            .fill(level == 0 ? Color.primary.opacity(0.09) : goal.tint.opacity(0.25 + 0.75 * level))
-                            .frame(width: 11, height: 11)
-                    }
-                    Text("More")
-                }
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-            }
             Heatmap(engine: store.engine, goal: goal, now: store.now, maxCell: 15, onSelect: logsByDay ? { day in
                 store.sheet = .log(goalID: goal.id, day: day)
             } : nil)
@@ -137,7 +122,23 @@ struct HeatmapCard: View {
                     .foregroundStyle(.tertiary)
             }
         }
-        .glassCard(tint: goal.tint)
+        .panel("Activity", trailing: AnyView(legend))
+    }
+
+    /// The heatmap's key, from no activity to the most.
+    private var legend: some View {
+        HStack(spacing: 3) {
+            Text("Less")
+            ForEach([0.0, 0.33, 0.66, 1.0], id: \.self) { level in
+                RoundedRectangle(cornerRadius: 3)
+                    .fill(level == 0 ? Color.primary.opacity(0.09) : goal.tint.opacity(0.25 + 0.75 * level))
+                    .frame(width: 11, height: 11)
+            }
+            Text("More")
+        }
+        .font(.caption2)
+        .foregroundStyle(.secondary)
+        .accessibilityHidden(true)
     }
 
     /// What the heatmap shows, for VoiceOver: "34 active days in the last 12 weeks".
@@ -158,11 +159,6 @@ struct HistorySection: View {
         let entries = store.engine.entries(for: goal)
         let visible = showsAll ? entries : Array(entries.prefix(8))
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitle("History", systemImage: "clock.arrow.circlepath", trailing: AnyView(
-                Text("\(entries.count) entries")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            ))
             if entries.isEmpty {
                 Text("Nothing logged yet. Your sessions and check-ins will show up here.")
                     .font(.callout)
@@ -184,7 +180,12 @@ struct HistorySection: View {
                 .foregroundStyle(goal.tint)
             }
         }
-        .glassCard(tint: goal.tint)
+        .panel("History", trailing: AnyView(
+            Text("\(entries.count) entries")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+        ), tint: goal.tint)
     }
 }
 
@@ -196,7 +197,7 @@ private struct HistoryRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: entry.source == .timer ? "timer" : (entry.amount < 0 ? "arrow.uturn.backward" : "square.and.pencil"))
-                .foregroundStyle(entry.amount < 0 ? Color.secondary : goal.tint)
+                .foregroundStyle(.tertiary)
                 .frame(width: 20)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
@@ -252,8 +253,11 @@ private struct HistoryRow: View {
         return "\(sign)\(value)"
     }
 
+    /// What it was in, how long it took (with the pace, on a distance), and the note.
     private var detail: String {
         let book = entry.bookID.flatMap { id in goal.books.first { $0.id == id }?.title }
-        return [book, entry.note.isEmpty ? nil : entry.note].compactMap { $0 }.joined(separator: " · ")
+        let took = entry.duration.map(Formatting.duration)
+        let pace = entry.duration.flatMap { goal.paceText(amount: entry.amount, duration: $0) }
+        return [book, took, pace, entry.note.isEmpty ? nil : entry.note].compactMap { $0 }.joined(separator: " · ")
     }
 }
