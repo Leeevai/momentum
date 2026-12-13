@@ -39,8 +39,11 @@ xcodebuild -project Momentum.xcodeproj -scheme MomentumMobile -destination 'gene
 ```
 
 Local-only scripts, run only on the owner's request: `scripts/install.sh` (Release build into
-/Applications), `scripts/screenshots/render.sh` (docs/images from demo data),
-`scripts/app-store-screenshots.sh` and `scripts/archive.sh`.
+/Applications), `scripts/keep-installed.sh` (keeps the iPhone and watch apps signed by a free team
+from running out: re-signs and reinstalls them every few days from a LaunchAgent),
+`scripts/install-mcp.sh` (builds the Momentum MCP server, `Packages/MomentumKit/Sources/MomentumMCP`,
+and registers it with Claude Code), `scripts/screenshots/render.sh` (docs/images from demo data), `scripts/app-store-screenshots.sh`
+and `scripts/archive.sh`.
 
 **The guard.** `.claude/settings.json` runs `.claude/hooks/guard_bash.py` before every shell
 command. It always refuses pushes straight to `main` or `develop` and commits that skip their hooks
@@ -65,15 +68,20 @@ local build or install in the conversation, prefix that command with `MOMENTUM_A
 - Never break existing data files: every persisted field decodes with a default when missing.
   Format changes bump `AppData.currentVersion` and add a migration plus a fixture test.
 - Live time uses `LiveClock`/`SessionClockText` (app) or `Text` timer styles (widgets); never
-  a store-wide per-second tick.
+  a store-wide per-second tick. The menu bar label is the exception: it uses `MenuBarClock`,
+  because a `TimelineView` inside a `MenuBarExtra` label redraws without pause on macOS 27.
 - UI uses the design system in `SharedUI/Components/` (`DesignSystem.swift`, `Glass.swift`).
   Layouts must work at phone width: use `ViewThatFits` for rows that need to stack.
-- The look follows glasscn (see "The look" in `docs/ARCHITECTURE.md`): `Color.accent` or the
-  `.tint` style for the palette's accent (never `accentColor`), `Aurora()` behind a screen
-  (`Aurora(accent: goal.tint)` for a goal's), `glassCard` for panes, `GlassTokens` for numbers.
-  Widget content that is white on a fill goes through `WidgetFilledLabel`.
-- Liquid Glass APIs go behind `#if compiler(>=6.2)` and `#available(macOS 26.0, iOS 26.0, *)`;
-  deployment targets are macOS 14 and iOS 17, and CI may build with an older SDK.
+- The look follows Cloudflare's dashboard (see "The look" in `docs/ARCHITECTURE.md`): solid panes
+  under a crisp border, color only for goals' rings, bars and glyphs and the one main action in a
+  place; no glass, glow, gradient or shadow on content. `Color.accent` or the `.tint` style for the
+  palette's accent (never `accentColor`), `Aurora()` behind a screen (`Aurora(accent: goal.tint)`
+  for a goal's), `glassCard` for panes, `panel(_:trailing:)` for a titled section,
+  `paneTitleStyle()` for titles, `Badge` for a status, `GlassTokens` for numbers. Widget content that is white on a
+  fill goes through `WidgetFilledLabel`.
+- Liquid Glass is for system chrome only. Its APIs go behind `#if compiler(>=6.2)` and
+  `#available(macOS 26.0, iOS 26.0, *)`; deployment targets are macOS 14 and iOS 17, and CI may
+  build with an older SDK.
 - Every save is stamped for sync by `FileStore.transform`; a merge from another device is written
   with `stamping: false`.
 - Measure hot paths against five years of history before adding per-change work (see
