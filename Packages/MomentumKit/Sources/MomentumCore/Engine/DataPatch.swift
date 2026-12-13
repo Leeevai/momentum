@@ -12,6 +12,8 @@ public struct DataPatch: Sendable {
     private var goals: [UUID: Change<Goal>] = [:]
     private var entries: [UUID: Change<LogEntry>] = [:]
     private var journal: [DayID: Change<JournalEntry>] = [:]
+    private var groups: [UUID: Change<GoalGroup>] = [:]
+    private var projects: [UUID: Change<Project>] = [:]
     private var session: Change<FocusSession>?
     private var rest: Change<RestPeriod>?
     private var preferences: Change<Preferences>?
@@ -46,13 +48,24 @@ public struct DataPatch: Sendable {
         for day in Set(oldJournal.keys).union(newJournal.keys) where oldJournal[day] != newJournal[day] {
             journal[day] = Change(before: oldJournal[day], after: newJournal[day])
         }
+        let oldGroups = Self.byID(before.groups)
+        let newGroups = Self.byID(after.groups)
+        for id in Set(oldGroups.keys).union(newGroups.keys) where oldGroups[id] != newGroups[id] {
+            groups[id] = Change(before: oldGroups[id], after: newGroups[id])
+        }
+        let oldProjects = Self.byID(before.projects)
+        let newProjects = Self.byID(after.projects)
+        for id in Set(oldProjects.keys).union(newProjects.keys) where oldProjects[id] != newProjects[id] {
+            projects[id] = Change(before: oldProjects[id], after: newProjects[id])
+        }
         if before.session != after.session { session = Change(before: before.session, after: after.session) }
         if before.rest != after.rest { rest = Change(before: before.rest, after: after.rest) }
         if before.preferences != after.preferences { preferences = Change(before: before.preferences, after: after.preferences) }
     }
 
     public var isEmpty: Bool {
-        goals.isEmpty && entries.isEmpty && journal.isEmpty && session == nil && rest == nil && preferences == nil && order == nil
+        goals.isEmpty && entries.isEmpty && journal.isEmpty && groups.isEmpty && projects.isEmpty
+            && session == nil && rest == nil && preferences == nil && order == nil
     }
 
     /// The patch that redoes what this one undoes.
@@ -61,6 +74,8 @@ public struct DataPatch: Sendable {
         patch.goals = goals.mapValues(\.reversed)
         patch.entries = entries.mapValues(\.reversed)
         patch.journal = journal.mapValues(\.reversed)
+        patch.groups = groups.mapValues(\.reversed)
+        patch.projects = projects.mapValues(\.reversed)
         patch.session = session?.reversed
         patch.rest = rest?.reversed
         patch.preferences = preferences?.reversed
@@ -118,6 +133,10 @@ public struct DataPatch: Sendable {
             if !entry.isEmpty { data.journal.append(entry) }
         }
         data.journal.sort { $0.day < $1.day }
+        // Groups and projects go back whole: what the action made goes, what it changed or deleted
+        // returns as it was.
+        data.groups = Self.reverted(data.groups, groups)
+        data.projects = Self.reverted(data.projects, projects)
         // The break goes back only if it is still the one this action left, and never on top of
         // a session started since.
         if let rest, data.rest == rest.after, rest.before == nil || data.session == nil {
@@ -145,6 +164,17 @@ public struct DataPatch: Sendable {
         case (let a?, let b?): a.isSameSession(as: b)
         default: false
         }
+    }
+
+    /// `current` with each change put back, in `sortOrder` order.
+    private static func reverted<T: Identifiable & OrganizationRecord>(_ current: [T], _ changes: [UUID: Change<T>]) -> [T] where T.ID == UUID {
+        guard !changes.isEmpty else { return current }
+        var result = current
+        for (id, change) in changes {
+            result.removeAll { $0.id == id }
+            if let previous = change.before { result.append(previous) }
+        }
+        return result.sorted { ($0.sortOrder, $0.createdAt, $0.id.uuidString) < ($1.sortOrder, $1.createdAt, $1.id.uuidString) }
     }
 
     private static func byID<T: Identifiable>(_ items: [T]) -> [T.ID: T] {
@@ -203,6 +233,8 @@ extension Goal {
         field(\.challenge)
         field(\.createdAt)
         field(\.archivedAt)
+        field(\.groupID)
+        field(\.projectID)
         milestones = Self.revert(milestones, to: previous.milestones, from: changed.milestones)
         books = Self.revert(books, to: previous.books, from: changed.books)
         links = Self.revert(links, to: previous.links, from: changed.links)
