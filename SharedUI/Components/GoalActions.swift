@@ -2,18 +2,20 @@ import MomentumCore
 import SwiftUI
 
 /// The primary action for any goal: start/stop focus, log the quick-add step, complete the next
-/// milestone, or read pages in the current book.
+/// milestone, or read pages in the current book. Where many goals sit side by side (Today's
+/// cards), it is drawn quiet, so no one goal's color shouts over the rest.
 struct GoalPrimaryButton: View {
     @Environment(GoalStore.self) private var store
     let goal: Goal
     var compact = false
     var iconOnly = false
+    var prominent = true
 
     var body: some View {
         Group {
             switch goal.kind {
             case .time:
-                FocusControlCluster(goal: goal, compact: compact, iconOnly: iconOnly)
+                FocusControlCluster(goal: goal, compact: compact, iconOnly: iconOnly, prominent: prominent)
             case .count, .amount:
                 button(quickAddTitle, "plus") { store.quickAdd(goal) }
             case .milestones:
@@ -40,56 +42,53 @@ struct GoalPrimaryButton: View {
     private func button(_ title: String, _ systemImage: String, action: @escaping () -> Void) -> some View {
         if iconOnly {
             Button(action: action) { Image(systemName: systemImage) }
-                .buttonStyle(CircleButtonStyle(tint: goal.tint, size: compact ? 28 : 34))
+                .buttonStyle(CircleButtonStyle(tint: goal.tint, size: compact ? 28 : 34, prominent: prominent))
                 .help(title)
                 .accessibilityLabel(title)
         } else {
             Button(action: action) { Label(title, systemImage: systemImage) }
-                .primaryActionStyle(goal.tint, compact: compact)
+                .buttonStyle(GlassPillStyle(tint: goal.tint, prominent: prominent, compact: compact))
         }
     }
 }
 
-/// Start, or Pause and Stop: one glass pill that splits in two when a session starts and merges
-/// back when it stops (Liquid Glass morphing on macOS 26; a spring cross-fade before).
+/// Start, or Pause and Stop: the Pause pill slides out of the main pill when a session starts and
+/// back into it when it stops.
 struct FocusControlCluster: View {
     @Environment(GoalStore.self) private var store
     let goal: Goal
     var compact = false
     var iconOnly = false
-    @Namespace private var glass
+    /// Whether the main pill (Start, Stop) fills with the goal's color.
+    var prominent = true
 
     var body: some View {
         let session = store.data.session
         let running = session?.goalID == goal.id
         let ticking = running && session?.isRunning == true
-        GlassGroup(spacing: compact ? 6 : 10) {
-            HStack(spacing: compact ? 6 : 10) {
-                if running {
-                    Button {
-                        withAnimation(Self.morph) { store.togglePause() }
-                    } label: {
-                        label(ticking ? "Pause" : "Resume", ticking ? "pause.fill" : "play.fill")
-                    }
-                    .secondaryActionStyle(goal.tint, compact: compact)
-                    .glassMorphID("pause", in: glass)
-                    // Slides out of the main pill as the session starts, and back into it on stop.
-                    .transition(.asymmetric(
-                        insertion: .scale(scale: 0.3, anchor: .trailing).combined(with: .opacity).combined(with: .offset(x: 24)),
-                        removal: .scale(scale: 0.3, anchor: .trailing).combined(with: .opacity).combined(with: .offset(x: 24))
-                    ))
-                    .help(ticking ? "Pause" : "Resume")
-                }
+        HStack(spacing: compact ? 6 : 10) {
+            if running {
                 Button {
-                    withAnimation(Self.morph) { store.toggleFocus(goal) }
+                    withAnimation(Self.morph) { store.togglePause() }
                 } label: {
-                    label(running ? "Stop" : "Start", running ? "stop.fill" : "play.fill")
+                    label(ticking ? "Pause" : "Resume", ticking ? "pause.fill" : "play.fill")
                 }
-                .primaryActionStyle(goal.tint, compact: compact)
-                .glassMorphID("primary", in: glass)
-                .help(running ? "Stop and save" : "Start a focus session")
-                .contextMenu { FocusLengthMenu(goal: goal) }
+                .secondaryActionStyle(goal.tint, compact: compact)
+                // Slides out of the main pill as the session starts, and back into it on stop.
+                .transition(.asymmetric(
+                    insertion: .scale(scale: 0.3, anchor: .trailing).combined(with: .opacity).combined(with: .offset(x: 24)),
+                    removal: .scale(scale: 0.3, anchor: .trailing).combined(with: .opacity).combined(with: .offset(x: 24))
+                ))
+                .help(ticking ? "Pause" : "Resume")
             }
+            Button {
+                withAnimation(Self.morph) { store.toggleFocus(goal) }
+            } label: {
+                label(running ? "Stop" : "Start", running ? "stop.fill" : "play.fill")
+            }
+            .buttonStyle(GlassPillStyle(tint: goal.tint, prominent: prominent, compact: compact))
+            .help(running ? "Stop and save" : "Start a focus session")
+            .contextMenu { FocusLengthMenu(goal: goal) }
         }
         .animation(Self.morph, value: running)
     }
@@ -150,11 +149,11 @@ struct LinkChip: View {
                         .help("Opens when a focus session starts")
                 }
             }
-            .font(.callout.weight(.medium))
+            .font(.callout)
+            .foregroundStyle(.secondary)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(Capsule().fill(tint.opacity(isHovered ? 0.18 : 0.1)))
-            .overlay(Capsule().strokeBorder(tint.opacity(0.2), lineWidth: 0.5))
+            .background(Capsule().fill(Color.primary.opacity(isHovered ? 0.08 : 0.05)))
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
