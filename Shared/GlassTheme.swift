@@ -1,8 +1,9 @@
 import MomentumCore
 import SwiftUI
 
-// The app's look follows glasscn (https://glasscn.app, MIT license, copyright 2026 Tim
-// Mikeladze): frosted panes with a light rim over a drifting aurora, in one of its palettes.
+// The app's palettes follow glasscn's themes (https://glasscn.app, MIT license, copyright 2026 Tim
+// Mikeladze). The surfaces they're drawn on follow Cloudflare's dashboard and its Kumo design
+// system (https://github.com/cloudflare/kumo, MIT license): solid panes under a crisp border.
 
 extension Color {
     /// A palette color, defined in OKLCH.
@@ -49,6 +50,7 @@ extension Color {
 enum ActivePalette {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var palette = Palette.standard
+    nonisolated(unsafe) private static var surface = TextSurface.glass
     nonisolated(unsafe) private static var paletteColors = PaletteColors(.standard)
 
     static var current: Palette {
@@ -57,7 +59,19 @@ enum ActivePalette {
             lock.withLock {
                 guard newValue != palette else { return }
                 palette = newValue
-                paletteColors = PaletteColors(newValue)
+                paletteColors = PaletteColors(newValue, text: surface)
+            }
+        }
+    }
+
+    /// What text sits on in this process: glass panes in the apps, the bare aurora in widgets.
+    static var textSurface: TextSurface {
+        get { lock.withLock { surface } }
+        set {
+            lock.withLock {
+                guard newValue != surface else { return }
+                surface = newValue
+                paletteColors = PaletteColors(palette, text: newValue)
             }
         }
     }
@@ -72,19 +86,16 @@ enum ActivePalette {
 }
 
 /// A palette's colors as SwiftUI colors: the accent and, for every goal color, its swatch, a
-/// lighter highlight and a deep shade that white symbols read on.
+/// lighter highlight, a deep shade that white symbols read on, and a shade that reads as text.
 struct PaletteColors: Sendable {
     let accent: Color
-    /// A lighter companion of the accent, and a shade of it deep enough for white on it.
-    let accentHighlight: Color
-    let accentDeep: Color
     private let swatches: [GoalColor: Color]
     private let highlights: [GoalColor: Color]
     private let deepShades: [GoalColor: Color]
-    private let deepHighlights: [GoalColor: Color]
-    private let fillEnds: [GoalColor: Color]
+    /// Each swatch as text: deeper in light mode and lighter in dark, until it reads on a pane.
+    private let textShades: [GoalColor: Color]
 
-    init(_ palette: Palette) {
+    init(_ palette: Palette, text surface: TextSurface = .glass) {
         // The palette's content in every name, so an edited custom palette doesn't pass for the
         // one it was.
         let key = "momentum.\(palette.id).\(palette.hashValue)"
@@ -95,21 +106,20 @@ struct PaletteColors: Sendable {
             })
         }
         accent = .dynamic(named: "\(key).accent", light: palette.light.accent, dark: palette.dark.accent)
-        accentHighlight = .dynamic(named: "\(key).accent-highlight", light: palette.light.accent.highlight, dark: palette.dark.accent.highlight)
-        accentDeep = .dynamic(named: "\(key).accent-deep", light: palette.light.accent.deepened, dark: palette.dark.accent.deepened)
         swatches = colors("swatch") { $0 }
         highlights = colors("highlight") { $0.highlight }
         deepShades = colors("deep") { $0.deepened }
-        deepHighlights = colors("deep-highlight") { OKLCH($0.deepened.lightness + 0.04, $0.deepened.chroma, $0.hue).inSRGB }
-        // A label's fill shades away from the label, so it keeps its contrast across the fill.
-        fillEnds = colors("fill-end") { OKLCH($0.lightness + ($0.prefersDarkLabel ? 0.05 : -0.05), $0.chroma, $0.hue).inSRGB }
+        textShades = Dictionary(uniqueKeysWithValues: GoalColor.allCases.map { goalColor in
+            (goalColor, Color.dynamic(named: "\(key).text.\(goalColor.rawValue)",
+                                      light: palette.light.swatch(goalColor).readable(onLuminance: surface.luminance(dark: false)),
+                                      dark: palette.dark.swatch(goalColor).readable(onLuminance: surface.luminance(dark: true))))
+        })
     }
 
     func swatch(_ color: GoalColor) -> Color { swatches[color] ?? .gray }
     func highlight(_ color: GoalColor) -> Color { highlights[color] ?? .gray }
     func deep(_ color: GoalColor) -> Color { deepShades[color] ?? .gray }
-    func deepHighlight(_ color: GoalColor) -> Color { deepHighlights[color] ?? .gray }
-    func fillEnd(_ color: GoalColor) -> Color { fillEnds[color] ?? .gray }
+    func text(_ color: GoalColor) -> Color { textShades[color] ?? .gray }
 }
 
 extension Palette {
@@ -160,58 +170,51 @@ extension View {
     }
 }
 
-/// glasscn's glass in numbers (its glass-style tokens): how much a pane frosts, the rim and
-/// highlight on its edge, and its shadow, in light and dark.
+/// The look in numbers, after Cloudflare's dashboard (Kumo's tokens): a pane's solid fill and
+/// crisp border, the raised strip a panel's header sits on, the hairline between rows, the fill
+/// of quiet controls, radii and motion, in light and dark. No blur, sheen, glow or shadow, so
+/// color is left to the goals and the one main action on a screen. Named for the frosted glass
+/// the first look used.
 struct GlassTokens {
-    /// The pane's own tint over the blur: default, strong (dialogs, menus) and subtle.
+    /// A pane's fill: white in light mode (Kumo's base), a near-black step off pure black in dark.
     let fill: Color
-    let strongFill: Color
+    /// A quieter fill, for wells and rows inside a pane.
     let subtleFill: Color
-    /// The 1-point edge, and the brighter line along its top.
+    /// The strip a panel's header sits on, a shade off the pane, as Kumo's layer card has it.
+    let raised: Color
+    /// The pane's border.
     let rim: Color
-    let highlight: Color
-    /// The diagonal sheen across the top-leading corner.
-    let sheen: Double
-    let shadow: Color
-    /// Tint laid into Liquid Glass so panes read on a pale aurora.
-    let liquidTint: Color
-    /// Neutral fill for secondary controls, tracks and wells.
+    /// The hairline between rows, and around the pane inside a panel.
+    let divider: Color
+    /// Neutral fill for tracks, wells and hovered controls.
     let controlFill: Color
 
     init(_ scheme: ColorScheme) {
         if scheme == .dark {
-            let tint = OKLCH(0.24, 0.012, 285)
-            fill = Color(tint, opacity: 0.45)
-            strongFill = Color(tint, opacity: 0.72)
-            subtleFill = Color(tint, opacity: 0.24)
-            rim = .white.opacity(0.12)
-            highlight = .white.opacity(0.14)
-            sheen = 0.05
-            shadow = .black.opacity(0.45)
-            liquidTint = Color(.sRGB, red: 30 / 255, green: 30 / 255, blue: 38 / 255, opacity: 0.4)
-            controlFill = Color(OKLCH(0.6, 0.01, 285), opacity: 0.24)
+            fill = Color(white: 0.06)
+            subtleFill = .white.opacity(0.035)
+            raised = Color(white: 0.035)
+            rim = Color(white: 0.17)
+            divider = Color(white: 0.13)
+            controlFill = .white.opacity(0.08)
         } else {
-            fill = .white.opacity(0.52)
-            strongFill = .white.opacity(0.74)
-            subtleFill = .white.opacity(0.28)
-            rim = .white.opacity(0.85)
-            highlight = .white.opacity(0.92)
-            sheen = 0.10
-            shadow = Color(OKLCH(0.3, 0.05, 270), opacity: 0.12)
-            liquidTint = .white.opacity(0.45)
-            controlFill = Color(OKLCH(0.55, 0.01, 285), opacity: 0.12)
+            fill = .white
+            subtleFill = .black.opacity(0.025)
+            raised = Color(white: 0.975)
+            rim = .black.opacity(0.1)
+            divider = .black.opacity(0.07)
+            controlFill = .black.opacity(0.05)
         }
     }
 
-    /// Panes and cards.
-    static let surfaceRadius: CGFloat = 24
-    /// Fields, tiles and other controls that aren't capsules.
-    static let controlRadius: CGFloat = 12
-    /// glasscn's 10-point drop and 30-point blur, as SwiftUI measures shadows.
-    static let shadowRadius: CGFloat = 15
-    static let shadowY: CGFloat = 10
+    /// Panes and panels: Kumo's 8 points, a touch softer to sit with the system's controls.
+    static let surfaceRadius: CGFloat = 10
+    /// Buttons, fields, tiles and other controls.
+    static let controlRadius: CGFloat = 8
+    /// A pane's border.
+    static let rimWidth: CGFloat = 1
     /// How far a press squashes a control.
-    static let pressScale: CGFloat = 0.97
-    /// glasscn's easing, cubic-bezier(0.2, 0.9, 0.3, 1.12) over 200 ms: quick, a touch of overshoot.
-    static let motion = Animation.timingCurve(0.2, 0.9, 0.3, 1.12, duration: 0.2)
+    static let pressScale: CGFloat = 0.98
+    /// A short ease-out with no overshoot.
+    static let motion = Animation.easeOut(duration: 0.18)
 }

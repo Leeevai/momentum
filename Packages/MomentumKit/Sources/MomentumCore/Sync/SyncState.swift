@@ -4,7 +4,7 @@ import Foundation
 /// records were deleted. Every save records it (see `SyncStamper`), so any two copies of the
 /// data can be merged later, whichever devices they came from.
 ///
-/// Records are keyed "goal:<id>", "entry:<id>" and "journal:<day>", and the single values
+/// Records are keyed "goal:<id>", "entry:<id>", "journal:<day>", "group:<id>" and "project:<id>", and the single values
 /// "session", "rest", "preferences" and "order". An entry that was only ever added carries no
 /// stamp: entries are almost never edited, and an unstamped record counts as old.
 public struct SyncState: Codable, Equatable, Sendable {
@@ -63,6 +63,8 @@ public struct SyncState: Codable, Equatable, Sendable {
     public static func goal(_ id: UUID) -> String { "goal:\(id.uuidString)" }
     public static func entry(_ id: UUID) -> String { "entry:\(id.uuidString)" }
     public static func journal(_ day: DayID) -> String { "journal:\(day)" }
+    public static func group(_ id: UUID) -> String { "group:\(id.uuidString)" }
+    public static func project(_ id: UUID) -> String { "project:\(id.uuidString)" }
     public static let session = "session"
     public static let rest = "rest"
     public static let preferences = "preferences"
@@ -139,6 +141,21 @@ public enum SyncStamper {
             let new = Dictionary(after.journal.map { ($0.day, $0) }, uniquingKeysWith: { first, _ in first })
             for (day, entry) in new where old[day] != entry { changed(SyncState.journal(day)) }
             for day in old.keys where new[day] == nil { removed(SyncState.journal(day)) }
+        }
+
+        // Groups and projects, record by record, like journal days. Their order is in the
+        // records themselves (`sortOrder`), so a reorder stamps the records it moved.
+        if before.groups != after.groups {
+            let old = Dictionary(before.groups.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            let new = Dictionary(after.groups.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            for (id, group) in new where old[id] != group { changed(SyncState.group(id)) }
+            for id in old.keys where new[id] == nil { removed(SyncState.group(id)) }
+        }
+        if before.projects != after.projects {
+            let old = Dictionary(before.projects.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            let new = Dictionary(after.projects.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            for (id, project) in new where old[id] != project { changed(SyncState.project(id)) }
+            for id in old.keys where new[id] == nil { removed(SyncState.project(id)) }
         }
 
         if before.session != after.session {

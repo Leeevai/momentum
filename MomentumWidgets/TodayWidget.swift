@@ -65,9 +65,8 @@ private struct TodaySmall: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                     WidgetSessionClock(session: session, now: entry.date)
-                        .font(.system(.title, design: .rounded, weight: .bold))
+                        .font(.title.weight(.semibold))
                         .monospacedDigit()
-                        .foregroundStyle(goal.color.linear)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                     Spacer(minLength: 2)
@@ -88,7 +87,7 @@ private struct TodaySmall: View {
                 HStack(alignment: .center, spacing: 10) {
                     ProgressRing(progress: fraction, color: .blue, lineWidth: 9) {
                         Text("\(summary.done)/\(summary.total)")
-                            .font(.system(.headline, design: .rounded))
+                            .font(.headline)
                             .monospacedDigit()
                     }
                     .frame(width: 78, height: 78)
@@ -117,8 +116,57 @@ private struct TodayList: View {
                 let right = engine.isRunning(rhs) ? 0 : (engine.isComplete(rhs, now: entry.date) ? 2 : 1)
                 return left < right
             }
+        // As much as the widget's height takes: the system sizes widgets differently on each Mac
+        // and iPhone, and with larger text, and a layout taller than the widget is cut off at the
+        // top and bottom. ViewThatFits shows the first candidate that fits.
+        ViewThatFits(in: .vertical) {
+            ForEach(candidates(goalCount: goals.count), id: \.self) { candidate in
+                layout(goals, candidate)
+            }
+        }
+    }
+
+    /// One way to lay the widget out.
+    private struct Candidate: Hashable {
+        var rows: Int
+        var showsMore: Bool
+        var showsWeek: Bool
+    }
+
+    /// Every layout worth trying, most informative first: each row count with "+N more" and then
+    /// without (the header's "0 of 11 done" already says there are more), the large size giving
+    /// up two rows before its week grid, and last the header alone, which fits at any text size.
+    private func candidates(goalCount: Int) -> [Candidate] {
+        var list: [Candidate] = []
+        func add(_ rows: Int, week: Bool) {
+            for more in [true, false] where !(more && goalCount <= rows) {
+                let candidate = Candidate(rows: rows, showsMore: more, showsWeek: week)
+                if !list.contains(candidate) { list.append(candidate) }
+            }
+        }
+        if isLarge && goalCount <= 2 {
+            // None, one or two goals, which take a tile each: all of them or none.
+            add(goalCount, week: true)
+            add(goalCount, week: false)
+        } else {
+            let most = max(1, min(maxRows, goalCount))
+            if isLarge {
+                for rows in stride(from: most, through: max(1, most - 2), by: -1) { add(rows, week: true) }
+            }
+            for rows in stride(from: most, through: 1, by: -1) { add(rows, week: false) }
+        }
+        add(0, week: false)
+        return list
+    }
+
+    /// The header, up to `rows` goals, how many more there are, and on the large size the week.
+    private func layout(_ goals: [Goal], _ candidate: Candidate) -> some View {
+        let engine = entry.engine
         let summary = engine.todaySummary(now: entry.date)
-        VStack(alignment: .leading, spacing: 8) {
+        let shown = candidate.rows
+        let showsMore = candidate.showsMore
+        let showsWeek = candidate.showsWeek
+        return VStack(alignment: .leading, spacing: isLarge ? 8 : 6) {
             if isLarge {
                 TodayHero(entry: entry, goals: goals)
             } else {
@@ -135,22 +183,22 @@ private struct TodayList: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            if isLarge && goals.count <= 2 {
+            if isLarge && goals.count <= 2 && shown > 0 {
                 ForEach(goals) { goal in
                     TodayTile(goal: goal, entry: entry, showsDetail: goals.count == 1)
                 }
             } else {
-                ForEach(goals.prefix(maxRows)) { goal in
-                    TodayRow(goal: goal, entry: entry)
+                ForEach(goals.prefix(shown)) { goal in
+                    TodayRow(goal: goal, entry: entry, compact: !isLarge)
                 }
             }
-            if goals.count > maxRows {
-                Text("+\(goals.count - maxRows) more")
+            if showsMore && goals.count > shown {
+                Text("+\(goals.count - shown) more")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
-            if isLarge {
+            if showsWeek {
                 WeekGrid(engine: engine, goals: Array(goals.prefix(4)), now: entry.date)
             }
         }
@@ -160,6 +208,8 @@ private struct TodayList: View {
 private struct TodayRow: View {
     let goal: Goal
     let entry: MomentumEntry
+    /// The medium size's rows: a little smaller, so three goals fit its height.
+    var compact = false
 
     var body: some View {
         let engine = entry.engine
@@ -174,22 +224,22 @@ private struct TodayRow: View {
 
     private func row(engine: ProgressEngine, streak: ProgressEngine.Streak) -> some View {
         HStack(spacing: 10) {
-            ProgressRing(progress: engine.ringProgress(for: goal, now: entry.date), color: goal.color, lineWidth: 4) {
-                GoalGlyph(goal: goal, size: 11)
+            ProgressRing(progress: engine.ringProgress(for: goal, now: entry.date), color: goal.color, lineWidth: compact ? 3.5 : 4) {
+                GoalGlyph(goal: goal, size: compact ? 10 : 11)
             }
-            .frame(width: 32, height: 32)
-            VStack(alignment: .leading, spacing: 1) {
+            .frame(width: compact ? 28 : 32, height: compact ? 28 : 32)
+            VStack(alignment: .leading, spacing: compact ? 0 : 1) {
                 Text(goal.name)
-                    .font(.subheadline.weight(.semibold))
+                    .font((compact ? Font.footnote : Font.subheadline).weight(.semibold))
                     .lineLimit(1)
                 if let session = entry.data.session, session.goalID == goal.id {
                     WidgetSessionClock(session: session, now: entry.date)
-                        .font(.caption.weight(.semibold))
+                        .font((compact ? Font.caption2 : Font.caption).weight(.semibold))
                         .monospacedDigit()
                         .foregroundStyle(goal.tint)
                 } else {
                     Text(goal.progressText(engine.currentAmount(for: goal, now: entry.date), target: engine.target(for: goal)))
-                        .font(.caption)
+                        .font(compact ? .caption2 : .caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -223,9 +273,8 @@ private struct TodayHero: View {
                 Text("Today")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
-                    .textCase(.uppercase)
                 Text(summary.total == 0 ? "Nothing due" : "\(summary.done) of \(summary.total) done")
-                    .font(.system(.title2, design: .rounded, weight: .bold))
+                    .font(.title2.weight(.semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 HStack(spacing: 10) {
@@ -258,7 +307,7 @@ private struct TodayTile: View {
         let engine = entry.engine
         let progress = engine.progress(for: goal, now: entry.date)
         let streak = engine.streak(for: goal, now: entry.date)
-        let tokens = GlassTokens(colorScheme)
+        let dark = colorScheme == .dark
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         VStack(alignment: .leading, spacing: 12) {
             row(engine: engine, progress: progress, streak: streak)
@@ -267,8 +316,10 @@ private struct TodayTile: View {
             }
         }
         .padding(12)
-        .background(shape.fill(tokens.subtleFill))
-        .overlay(shape.strokeBorder(tokens.rim, lineWidth: 1))
+        // The widget's own tile, a wash on its ground: the apps' solid panes would read as
+        // cards stacked on a card here.
+        .background(shape.fill(dark ? Color.white.opacity(0.035) : Color.white.opacity(0.45)))
+        .overlay(shape.strokeBorder(dark ? Color.white.opacity(0.07) : Color.black.opacity(0.06), lineWidth: 1))
     }
 
     private func row(engine: ProgressEngine, progress: Double, streak: ProgressEngine.Streak) -> some View {
@@ -288,9 +339,8 @@ private struct TodayTile: View {
                         }
                         if let session = entry.data.session, session.goalID == goal.id {
                             WidgetSessionClock(session: session, now: entry.date)
-                                .font(.system(.title3, design: .rounded, weight: .bold))
+                                .font(.title3.weight(.semibold))
                                 .monospacedDigit()
-                                .foregroundStyle(goal.tint)
                         } else {
                             Text(goal.progressText(engine.currentAmount(for: goal, now: entry.date), target: engine.target(for: goal)))
                                 .font(.caption)
@@ -350,7 +400,7 @@ private struct WeekGrid: View {
         if let day {
             let intensity = engine.intensity(for: goal, on: day, now: now)
             if intensity >= 1 {
-                Circle().fill(goal.color.linear).frame(width: 11, height: 11)
+                Circle().fill(goal.color.swatch).frame(width: 11, height: 11)
             } else if intensity > 0 {
                 Circle().fill(goal.tint.opacity(0.4)).frame(width: 11, height: 11)
             } else if engine.isRequired(goal, on: day) {
