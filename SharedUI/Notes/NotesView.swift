@@ -14,7 +14,7 @@ struct NotesView: View {
     var body: some View {
         #if os(macOS)
         HStack(spacing: 0) {
-            NotesList(search: $search, groupFilter: $groupFilter, open: select)
+            NotesList(search: $search, groupFilter: $groupFilter, open: select, newNote: newNote)
                 .frame(width: 300)
             Rectangle().fill(.quaternary).frame(width: 1)
             Group {
@@ -39,7 +39,7 @@ struct NotesView: View {
             }
         }
         #else
-        NotesList(search: $search, groupFilter: $groupFilter, open: open)
+        NotesList(search: $search, groupFilter: $groupFilter, open: open, newNote: newNote)
             .navigationTitle("Notes")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
@@ -71,6 +71,7 @@ private struct NotesList: View {
     @Binding var search: String
     @Binding var groupFilter: String
     let open: (UUID) -> Void
+    let newNote: () -> Void
 
     var body: some View {
         let notes = shown
@@ -82,19 +83,22 @@ private struct NotesList: View {
             }
             .listRowSeparator(.hidden)
             #endif
-            if notes.isEmpty {
-                Text(search.isEmpty ? "No notes yet." : "No notes match.")
-                    .foregroundStyle(.tertiary)
-                    .listRowSeparator(.hidden)
-            }
             ForEach(notes) { note in
                 row(note)
                     .tag(note.id)
             }
         }
+        #if os(macOS)
         .listStyle(.plain)
+        #else
+        // Rows sit together in one card, as the rest of the app's panes do.
+        .listStyle(.insetGrouped)
+        #endif
         .scrollContentBackground(.hidden)
         .background(Aurora())
+        .overlay {
+            if notes.isEmpty { emptyState }
+        }
         #if os(iOS)
         .searchable(text: $search, prompt: "Search notes")
         .toolbar {
@@ -136,7 +140,9 @@ private struct NotesList: View {
                     .tint(.accent)
             }
             .swipeActions(edge: .trailing) {
+                // Red, as the app's tint would otherwise paint it like Archive.
                 Button("Delete", systemImage: "trash", role: .destructive) { store.deleteNote(note) }
+                    .tint(.red)
                 Button("Archive", systemImage: "archivebox") { store.archiveNote(note) }
             }
         #endif
@@ -147,6 +153,18 @@ private struct NotesList: View {
         Button("Archive", systemImage: "archivebox") { store.archiveNote(note) }
         Divider()
         Button("Delete", systemImage: "trash", role: .destructive) { store.deleteNote(note) }
+    }
+
+    @ViewBuilder private var emptyState: some View {
+        if search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            EmptyStateView(systemImage: "note.text", title: groupID == nil ? "No notes yet" : "No notes here",
+                           message: "Jot down ideas, plans and what you learn, on their own or in a group or project.") {
+                Button("New Note", systemImage: "square.and.pencil", action: newNote)
+            }
+        } else {
+            EmptyStateView(systemImage: "magnifyingglass", title: "No notes match",
+                           message: "Nothing in a title or text has those words.") {}
+        }
     }
 
     private var searchField: some View {

@@ -51,9 +51,12 @@ struct NoteEditor: View {
         .frame(maxWidth: 760, maxHeight: .infinity, alignment: .topLeading)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Aurora())
-        .navigationTitle(note.displayTitle)
         #if os(iOS)
+        // The title field is the page's title; repeating it in the bar is clutter.
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        #else
+        .navigationTitle(note.displayTitle)
         #endif
         .onAppear { load(note) }
         .onChange(of: noteID) { _, _ in
