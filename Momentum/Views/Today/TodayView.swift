@@ -151,13 +151,14 @@ struct TodayView: View {
 /// A goal's page, opened from its Today card in place. Its glass, ring and title morph from the
 /// card's; Escape, the close button or a click outside morphs it back.
 private struct ExpandedGoal: View {
+    @Environment(\.colorScheme) private var colorScheme
     let goal: Goal
     let hero: Namespace.ID
     var onClose: () -> Void
     var onOpenPage: () -> Void
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: GlassTokens.surfaceRadius + 2, style: .continuous)
         ScrollView {
             GoalDetailContent(goal: goal, hero: hero)
                 .padding(28)
@@ -174,7 +175,7 @@ private struct ExpandedGoal: View {
             .clipShape(shape)
             .heroMatch("card-\(goal.id)", in: hero)
         }
-        .overlay(shape.strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5))
+        .overlay(shape.strokeBorder(GlassTokens(colorScheme).rim, lineWidth: GlassTokens.rimWidth))
         .shadow(color: .black.opacity(0.12), radius: 24, y: 8)
         .overlay(alignment: .topTrailing) {
             HStack(spacing: 8) {
