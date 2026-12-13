@@ -307,7 +307,7 @@ private struct TodayTile: View {
         let engine = entry.engine
         let progress = engine.progress(for: goal, now: entry.date)
         let streak = engine.streak(for: goal, now: entry.date)
-        let tokens = GlassTokens(colorScheme)
+        let dark = colorScheme == .dark
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         VStack(alignment: .leading, spacing: 12) {
             row(engine: engine, progress: progress, streak: streak)
@@ -316,8 +316,10 @@ private struct TodayTile: View {
             }
         }
         .padding(12)
-        .background(shape.fill(tokens.subtleFill))
-        .overlay(shape.strokeBorder(tokens.rim, lineWidth: 1))
+        // The widget's own tile, a wash on its ground: the apps' solid panes would read as
+        // cards stacked on a card here.
+        .background(shape.fill(dark ? Color.white.opacity(0.035) : Color.white.opacity(0.45)))
+        .overlay(shape.strokeBorder(dark ? Color.white.opacity(0.07) : Color.black.opacity(0.06), lineWidth: 1))
     }
 
     private func row(engine: ProgressEngine, progress: Double, streak: ProgressEngine.Streak) -> some View {

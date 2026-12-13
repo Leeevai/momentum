@@ -72,11 +72,12 @@ local build or install in the conversation, prefix that command with `MOMENTUM_A
   because a `TimelineView` inside a `MenuBarExtra` label redraws without pause on macOS 27.
 - UI uses the design system in `SharedUI/Components/` (`DesignSystem.swift`, `Glass.swift`).
   Layouts must work at phone width: use `ViewThatFits` for rows that need to stack.
-- The look is minimal (see "The look" in `docs/ARCHITECTURE.md`): color only for goals' rings,
-  bars and glyphs and the one main action in a place; no glass, glow, gradient or shadow on content.
-  `Color.accent` or the `.tint` style for the palette's accent (never `accentColor`), `Aurora()`
-  behind a screen (`Aurora(accent: goal.tint)` for a goal's), `glassCard` for panes,
-  `paneTitleStyle()` for their titles, `GlassTokens` for numbers. Widget content that is white on a
+- The look follows Cloudflare's dashboard (see "The look" in `docs/ARCHITECTURE.md`): solid panes
+  under a crisp border, color only for goals' rings, bars and glyphs and the one main action in a
+  place; no glass, glow, gradient or shadow on content. `Color.accent` or the `.tint` style for the
+  palette's accent (never `accentColor`), `Aurora()` behind a screen (`Aurora(accent: goal.tint)`
+  for a goal's), `glassCard` for panes, `panel(_:trailing:)` for a titled section,
+  `paneTitleStyle()` for titles, `Badge` for a status, `GlassTokens` for numbers. Widget content that is white on a
   fill goes through `WidgetFilledLabel`.
 - Liquid Glass is for system chrome only. Its APIs go behind `#if compiler(>=6.2)` and
   `#available(macOS 26.0, iOS 26.0, *)`; deployment targets are macOS 14 and iOS 17, and CI may

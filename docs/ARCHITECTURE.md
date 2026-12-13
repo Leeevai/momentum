@@ -128,10 +128,13 @@ black, whichever reads on its goal's color (`WidgetFilledLabel`).
 
 ## The look
 
-The look is minimal: flat panes on a plain ground, in one of the palettes, which follow the themes
-of [glasscn](https://glasscn.app). Color is kept for each goal's ring, bar and glyph and for
-the one main action in a place; headings, metadata and secondary controls are neutral. Content has
-no glass, glow, gradient or drop shadow, and no decorative motion.
+The look follows Cloudflare's dashboard, measured from its open-source design system,
+[Kumo](https://github.com/cloudflare/kumo): solid panes under a crisp border on a plain ground,
+sections in panels with their title on a raised strip, and rounded-rectangle controls. It is drawn
+in one of the palettes, which follow the themes of [glasscn](https://glasscn.app). Color is kept
+for each goal's ring, bar and glyph and for the one main action in a place; headings, metadata and
+secondary controls are neutral. Content has no glass, glow, gradient or drop shadow, and no
+decorative motion.
 
 - **Palettes** live in the core because the choice is a synced preference that the widgets read
   from the data file. Every palette comes from a `PaletteRecipe`: an accent, a background tint,
@@ -165,15 +168,20 @@ no glass, glow, gradient or drop shadow, and no decorative motion.
   its fill (`Color.foreground(in:)`), so in dark mode, where swatches are light, labels are black.
   Icon tiles, medals and kept days keep white symbols on a deep shade of their color
   (`GoalColor.tile`), which holds white at 4.5:1.
-- **Panes and controls.** `GlassTokens` holds the numbers for light and dark: a pane's fill a step
-  off the ground, its hairline, the neutral fill of secondary controls, radii (16 for panes, 10 for
-  controls), the press squash and a short ease-out. `glassCard` draws a pane (a running timer's
-  pane takes a hairline in its tint), `floatingPane` one that floats over content, with the
-  system's material and a soft shadow, and `paneTitleStyle()` a pane's or section's title. A
-  prominent pill (`primaryActionStyle`) is a flat fill of its tint, for the one main action in a
-  place; a secondary pill is neutral with its label in the tint. Where many goals sit side by side
-  (Today's cards, the menu bar), `GoalPrimaryButton(prominent: false)` keeps each goal's action
-  quiet. The names come from the frosted look these replaced.
+- **Panes and controls.** `GlassTokens` holds the numbers for light and dark, after Kumo's: a
+  pane's solid fill (white, or a near-black step off pure black), its 1-point border, the raised
+  strip a panel's title sits on, the hairline between rows, the neutral fill of tracks and hovered
+  controls, radii (10 for panes, 8 for controls), the press squash and a short ease-out.
+  `glassCard` draws a pane (a running timer's pane takes a border in its tint); `panel(_:trailing:)`
+  draws a section as Kumo's layer card does, its title and an optional control on the raised strip
+  over the content in a pane of its own; `floatingPane` draws one that floats over content, with
+  the system's material and a soft shadow; and `paneTitleStyle()` a pane's or section's title. A
+  prominent button (`primaryActionStyle`) is a flat fill of its tint with rounded corners, for the
+  one main action in a place; a secondary one is a pane under a border with its label in the tint,
+  and icon buttons (`CircleButtonStyle`) are rounded squares drawn the same two ways. `Badge` is a
+  small pill for a status or a kind: neutral, or a soft wash of a color. Where many goals sit side
+  by side (Today's cards, the menu bar), `GoalPrimaryButton(prominent: false)` keeps each goal's
+  action quiet. The names come from the frosted look the app started with.
 - **Liquid Glass** is left to the system's own chrome (toolbars, the tab bar, the sidebar) and the
   Mac's floating quick panel; content panes and buttons are flat on every system.
 - **The ground** (`Aurora` in `Shared/Aurora.swift`, named for the drifting aurora it replaced) is

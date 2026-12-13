@@ -195,15 +195,15 @@ private struct DayCell: View {
         .frame(height: 52)
         .background {
             if isSelected {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: GlassTokens.controlRadius, style: .continuous)
                     .fill(Color.accent.opacity(0.16))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.accent.opacity(0.55), lineWidth: 1.5))
+                    .overlay(RoundedRectangle(cornerRadius: GlassTokens.controlRadius, style: .continuous).strokeBorder(Color.accent.opacity(0.55), lineWidth: 1.5))
                     .matchedGeometryEffect(id: "selection", in: marker)
             } else if isHovered {
-                RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.primary.opacity(0.05))
+                RoundedRectangle(cornerRadius: GlassTokens.controlRadius, style: .continuous).fill(.primary.opacity(0.05))
             }
         }
-        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: GlassTokens.controlRadius, style: .continuous))
         .onHover { isHovered = $0 }
         .help(help)
         .accessibilityElement(children: .ignore)

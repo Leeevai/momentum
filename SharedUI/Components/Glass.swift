@@ -3,9 +3,10 @@ import SwiftUI
 
 // MARK: - Buttons
 
-/// A capsule button. Prominent pills are a flat fill of the tint, for the one main action in a
-/// place; secondary pills a neutral fill with the label in the tint. No glow, sheen or glass.
-/// Presses squash a touch.
+/// A button with rounded corners, as the dashboard's are. Prominent ones are a flat fill of the
+/// tint, for the one main action in a place; secondary ones a pane under a border, with the label
+/// in the tint. No glow, sheen or glass. Presses squash a touch. Named for the capsules the first
+/// look used.
 struct GlassPillStyle: ButtonStyle {
     var tint: Color
     var prominent = true
@@ -27,17 +28,24 @@ struct GlassPillStyle: ButtonStyle {
 
         var body: some View {
             let tokens = GlassTokens(colorScheme)
+            let shape = RoundedRectangle(cornerRadius: compact ? GlassTokens.controlRadius - 2 : GlassTokens.controlRadius,
+                                         style: .continuous)
             configuration.label
                 .font((compact ? Font.callout : Font.body).weight(.medium))
                 .labelStyle(.titleAndIcon)
-                .padding(.horizontal, compact ? 12 : 18)
-                .padding(.vertical, compact ? 6 : 9)
+                .padding(.horizontal, compact ? 10 : 14)
+                .padding(.vertical, compact ? 5 : 8)
                 .foregroundStyle(prominent ? tint.foreground(in: environment) : tint)
                 .background {
-                    Capsule().fill(prominent ? AnyShapeStyle(tint) : AnyShapeStyle(tokens.controlFill))
-                        .overlay(Capsule().fill(Color.primary.opacity(isHovered ? 0.06 : 0)))
+                    shape.fill(prominent ? AnyShapeStyle(tint) : AnyShapeStyle(tokens.fill))
+                        .overlay(shape.fill(Color.primary.opacity(isHovered ? 0.06 : 0)))
+                        .overlay {
+                            if !prominent {
+                                shape.strokeBorder(tokens.rim, lineWidth: GlassTokens.rimWidth)
+                            }
+                        }
                 }
-                .contentShape(Capsule())
+                .contentShape(shape)
                 .scaleEffect(configuration.isPressed ? GlassTokens.pressScale : 1)
                 .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)
                 .onHover { isHovered = $0 }

@@ -28,7 +28,7 @@ struct PlanSheet: View {
                     .font(.system(.title3, design: .serif))
                     .lineLimit(1...3)
                     .padding(12)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.primary.opacity(0.05)))
+                    .background(RoundedRectangle(cornerRadius: GlassTokens.controlRadius, style: .continuous).fill(.primary.opacity(0.05)))
             }
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
@@ -121,14 +121,14 @@ private struct PriorityTile: View {
             }
             .padding(10)
             .background {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                RoundedRectangle(cornerRadius: GlassTokens.controlRadius, style: .continuous)
                     .fill(rank != nil ? goal.tint.opacity(0.16) : Color.primary.opacity(0.04))
             }
             .overlay {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                RoundedRectangle(cornerRadius: GlassTokens.controlRadius, style: .continuous)
                     .strokeBorder(rank != nil ? goal.tint.opacity(0.7) : .clear, lineWidth: 1.5)
             }
-            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: GlassTokens.controlRadius, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -284,13 +284,13 @@ private struct ScaleOption: View {
             .padding(.vertical, compact ? 6 : 10)
             .background {
                 if isSelected {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    RoundedRectangle(cornerRadius: GlassTokens.controlRadius, style: .continuous)
                         .fill(tint.opacity(0.18))
-                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(tint.opacity(0.6), lineWidth: 1.5))
+                        .overlay(RoundedRectangle(cornerRadius: GlassTokens.controlRadius, style: .continuous).strokeBorder(tint.opacity(0.6), lineWidth: 1.5))
                         .matchedGeometryEffect(id: "marker", in: marker)
                 }
             }
-            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: GlassTokens.controlRadius, style: .continuous))
         }
         .buttonStyle(.plain)
         .help(title)
@@ -314,7 +314,7 @@ struct SheetHeader: View {
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(tint.foreground(in: environment))
                 .frame(width: 46, height: 46)
-                .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(tint))
+                .background(RoundedRectangle(cornerRadius: GlassTokens.controlRadius, style: .continuous).fill(tint))
                 .shadow(color: tint.opacity(0.35), radius: 6, y: 3)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
