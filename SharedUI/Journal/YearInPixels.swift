@@ -11,18 +11,6 @@ struct YearInPixels: View {
         let pixels = store.engine.yearInPixels(endingAt: store.now)
         let weeks = Self.weeks(pixels, firstWeekday: Calendar.current.firstWeekday)
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Label("Year in pixels", systemImage: "square.grid.3x3.fill")
-                    .font(.headline)
-                Spacer()
-                Picker("Color by", selection: $showsMood.animation(.easeInOut)) {
-                    Text("Progress").tag(false)
-                    Text("Mood").tag(true)
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
-            }
             GeometryReader { proxy in
                 let spacing: CGFloat = 2
                 let cell = max(3, (proxy.size.width - spacing * CGFloat(weeks.count - 1)) / CGFloat(weeks.count))
@@ -51,7 +39,16 @@ struct YearInPixels: View {
             .accessibilityValue(summary(pixels))
             legend
         }
-        .glassCard(cornerRadius: 22)
+        .panel("Year in pixels", trailing: AnyView(
+            Picker("Color by", selection: $showsMood.animation(.easeInOut)) {
+                Text("Progress").tag(false)
+                Text("Mood").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .controlSize(.small)
+            .fixedSize()
+        ))
     }
 
     private var legend: some View {
