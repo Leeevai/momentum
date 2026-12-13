@@ -119,7 +119,7 @@ struct TodayView: View {
 
     private func section(_ title: String, goals: [Goal]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(title)
+            TodaySectionTitle(title: title, count: goals.count)
             LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
                 ForEach(goals) { goal in
                     // The opened card leaves a same-sized space, and its parts morph into the page.
