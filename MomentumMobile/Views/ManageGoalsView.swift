@@ -49,6 +49,7 @@ struct ManageGoalsView: View {
                         }
                         .swipeActions {
                             Button("Delete", systemImage: "trash", role: .destructive) { deleting = goal }
+                                .tint(.red)
                         }
                     }
                 } header: {
@@ -59,6 +60,8 @@ struct ManageGoalsView: View {
             }
         }
         .navigationTitle("Goals")
+        // Pushed inside Settings, it brings its own black: the sheet's doesn't reach a pushed list.
+        .darkGround()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -125,7 +128,8 @@ struct ManageGoalsView: View {
     private func header(_ section: ListSection) -> some View {
         if let group = section.group {
             HStack {
-                Label(group.name, systemImage: group.symbol)
+                // The group's own icon and color, as on the Mac sidebar and the board.
+                Label { Text(group.name) } icon: { OrganizationIcon(symbol: group.symbol, color: group.color, size: 16) }
                 Spacer()
                 Menu {
                     Button("Edit Group", systemImage: "pencil") { opened = .group(group) }

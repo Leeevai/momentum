@@ -17,6 +17,8 @@ struct Sidebar: View {
                 Label("Today", systemImage: "sun.max")
                     .badge(summary.total - summary.done)
                     .tag(Route.today)
+                Label("Notes", systemImage: "note.text")
+                    .tag(Route.notes)
                 Label("Board", systemImage: "rectangle.split.3x1")
                     .tag(Route.board)
                 Label("Journal", systemImage: "book.closed")

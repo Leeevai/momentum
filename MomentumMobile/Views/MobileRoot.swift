@@ -8,6 +8,8 @@ struct MobileRoot: View {
     @State private var tab: MobileTab = .today
     @State private var todayPath: [UUID] = []
     @State private var boardPath: [BoardDestination] = []
+    @State private var notesPath: [UUID] = []
+    @State private var showsAwards = false
 
     // The body is split up so the compiler checks each part on its own: as one long chain it
     // gives up ("unable to type-check this expression in reasonable time") on Xcode 26.
@@ -22,6 +24,12 @@ struct MobileRoot: View {
             MobileTodayView(path: $todayPath)
                 .tabItem { Label("Today", systemImage: "sun.max.fill") }
                 .tag(MobileTab.today)
+            NavigationStack(path: $notesPath) {
+                NotesView { notesPath.append($0) }
+                    .navigationDestination(for: UUID.self) { NoteEditor(noteID: $0) }
+            }
+            .tabItem { Label("Notes", systemImage: "note.text") }
+            .tag(MobileTab.notes)
             NavigationStack(path: $boardPath) {
                 BoardView { boardPath.append($0) }
                     .navigationDestination(for: BoardDestination.self) { destination in
@@ -33,13 +41,25 @@ struct MobileRoot: View {
             NavigationStack { JournalView() }
                 .tabItem { Label("Journal", systemImage: "book.closed.fill") }
                 .tag(MobileTab.journal)
-            NavigationStack { InsightsView() }
-                .tabItem { Label("Insights", systemImage: "chart.bar.xaxis") }
-                .tag(MobileTab.insights)
-            NavigationStack { AwardsView() }
-                .tabItem { Label("Awards", systemImage: "trophy.fill") }
-                .badge(newAwards)
-                .tag(MobileTab.awards)
+            // Awards sit inside Insights, so the tab bar keeps to five with Notes and the Board.
+            NavigationStack {
+                InsightsView()
+                    .toolbar {
+                        ToolbarItem(placement: .primaryAction) {
+                            // A filled, lit trophy ties the tab's badge to where the new awards are
+                            // (a toolbar button draws only its symbol, so a dot can't go on it).
+                            Button { showsAwards = true } label: {
+                                Label("Awards", systemImage: newAwards > 0 ? "trophy.fill" : "trophy")
+                            }
+                            .tint(newAwards > 0 ? Color.attention : nil)
+                            .accessibilityValue(newAwards > 0 ? "\(newAwards) new" : "")
+                        }
+                    }
+                    .navigationDestination(isPresented: $showsAwards) { AwardsView() }
+            }
+            .tabItem { Label("Insights", systemImage: "chart.bar.xaxis") }
+            .badge(newAwards)
+            .tag(MobileTab.insights)
         }
         .sidebarOnWideScreens()
     }
@@ -125,10 +145,19 @@ struct MobileRoot: View {
         case .goal(let id):
             tab = .today
             if todayPath.last != id { todayPath = [id] }
+        case .notes:
+            tab = .notes
+            // A note opened from elsewhere (Today's menu, a project) opens on top of the list.
+            if let id = store.selectedNoteID, store.data.note(id) != nil {
+                if notesPath.last != id { notesPath = [id] }
+                store.selectedNoteID = nil
+            }
         case .board: tab = .board
         case .journal: tab = .journal
         case .insights: tab = .insights
-        case .awards: tab = .awards
+        case .awards:
+            tab = .insights
+            showsAwards = true
         case .project:
             // Projects open from Settings › Goals on iPhone.
             tab = .today
@@ -142,15 +171,15 @@ struct MobileRoot: View {
 }
 
 enum MobileTab: Hashable {
-    case today, board, journal, insights, awards
+    case today, notes, board, journal, insights
 
     var route: Route {
         switch self {
         case .today: .today
+        case .notes: .notes
         case .board: .board
         case .journal: .journal
         case .insights: .insights
-        case .awards: .awards
         }
     }
 }
@@ -166,8 +195,8 @@ private struct BoardPage: View {
             if let goal = store.goal(id) { GoalDetailView(goal: goal) }
         case .project(let id):
             if let project = store.data.project(id) { ProjectDetailView(project: project) }
-        case .note:
-            EmptyView()
+        case .note(let id):
+            NoteEditor(noteID: id)
         }
     }
 }

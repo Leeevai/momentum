@@ -9,6 +9,7 @@ import UIKit
 
 enum Route: Hashable {
     case today
+    case notes
     case board
     case journal
     case insights
@@ -99,6 +100,8 @@ final class GoalStore {
     /// Refreshed on every change and when the day rolls over; live counters use `TimelineView`.
     private(set) var now = Date()
     var route: Route? = .today
+    /// The note open beside the list on the Mac's Notes page.
+    var selectedNoteID: UUID?
     var sheet: SheetRoute?
     /// A project the next new goal goes into, when it was started from that project's page.
     var newGoalProjectID: UUID?

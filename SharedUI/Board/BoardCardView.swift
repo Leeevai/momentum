@@ -48,7 +48,7 @@ struct BoardCardView: View {
             if let group {
                 Text("·")
                 OrganizationIcon(symbol: group.symbol, color: group.color, size: 14)
-                Text(group.name)
+                Text([group.name, project?.name].compactMap { $0 }.joined(separator: " › "))
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
@@ -138,6 +138,16 @@ struct BoardCardView: View {
         case .note(let note): data.groupID(of: note)
         }
         return id.flatMap { id in data.allGroups(includingArchived: true).first { $0.id == id } }
+    }
+
+    /// The project a goal or note is in, named after its group; a project card is the project.
+    private var project: Project? {
+        let id: UUID? = switch item {
+        case .goal(let goal): goal.projectID
+        case .project: nil
+        case .note(let note): note.projectID
+        }
+        return id.flatMap(store.data.project)
     }
 }
 

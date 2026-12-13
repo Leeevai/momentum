@@ -68,7 +68,7 @@ struct GroupEditor: View {
                 TextField("Name", text: $name, prompt: Text("e.g. Work, Health, Learning"))
                 LabeledContent("Icon") { SymbolField(symbol: $symbol, color: color) }
                 LabeledContent("Color") { ColorChooser(selection: $color) }
-                TextField("What it's for", text: $details, prompt: Text("Optional"), axis: .vertical)
+                TextField("What it's for", text: $details, prompt: Text("What it's for (optional)"), axis: .vertical)
                     .lineLimit(2...4)
             }
             .formStyle(.grouped)
@@ -183,15 +183,23 @@ struct ProjectEditor: View {
 
     /// A date that's there while its toggle is on: today until one is picked.
     private func date(_ keyPath: WritableKeyPath<Project, Date?>) -> Binding<Date> {
-        Binding(get: { draft[keyPath: keyPath] ?? Calendar.current.startOfDay(for: .now) },
+        Binding(get: { draft[keyPath: keyPath] ?? Self.suggestedDate(keyPath) },
                 set: { draft[keyPath: keyPath] = $0 })
+    }
+
+    /// What a date shows when first turned on: a start of today, and a due date four weeks out,
+    /// since a project is rarely due the day it gets one.
+    private static func suggestedDate(_ keyPath: WritableKeyPath<Project, Date?>) -> Date {
+        let today = Calendar.current.startOfDay(for: .now)
+        guard keyPath == \Project.dueDate else { return today }
+        return Calendar.current.date(byAdding: .day, value: 28, to: today) ?? today
     }
 
     private func save() {
         var edited = draft
         edited.name = trimmedName
-        edited.startDate = hasStart ? (edited.startDate ?? Calendar.current.startOfDay(for: .now)) : nil
-        edited.dueDate = hasDue ? (edited.dueDate ?? Calendar.current.startOfDay(for: .now)) : nil
+        edited.startDate = hasStart ? (edited.startDate ?? Self.suggestedDate(\.startDate)) : nil
+        edited.dueDate = hasDue ? (edited.dueDate ?? Self.suggestedDate(\.dueDate)) : nil
         if let project {
             // Only what this sheet edits: links and order may have changed since it opened.
             store.perform("Edit Project") { data in

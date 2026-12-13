@@ -12,6 +12,8 @@ struct ProjectDetailView: View {
     /// The editor or new goal it opens itself: on iPhone it can sit inside a sheet (Settings),
     /// where the store's sheet can't open.
     @State private var opened: SheetRoute?
+    /// A note just started here, opened on iPhone.
+    @State private var newNoteID: UUID?
 
     var body: some View {
         let progress = store.engine.progress(of: project, now: store.now)
@@ -22,6 +24,7 @@ struct ProjectDetailView: View {
                 progressPane(progress, goals: goals)
                 goalsPane(goals)
                 if !project.details.isEmpty || !project.notes.isEmpty { aboutPane }
+                notesPane
                 linksPane
             }
             .padding(20)
@@ -33,6 +36,10 @@ struct ProjectDetailView: View {
         #if os(macOS)
         .navigationSubtitle([project.groupID.flatMap { store.data.group($0)?.name }, project.status.title].compactMap { $0 }
             .joined(separator: " · "))
+        #else
+        // The header already names the project in large type; the bar keeps a small title, as
+        // a goal's page does.
+        .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar { toolbar }
         .confirmationDialog("Delete \(project.name)?", isPresented: $confirmingDelete, titleVisibility: .visible) {
@@ -81,7 +88,7 @@ struct ProjectDetailView: View {
     @ViewBuilder
     private func facts(_ progress: ProgressEngine.ProjectProgress) -> some View {
         if let group = project.groupID.flatMap(store.data.group) {
-            Label(group.name, systemImage: group.symbol)
+            Label { Text(group.name) } icon: { OrganizationIcon(symbol: group.symbol, color: group.color, size: 14) }
         }
         if let due = project.dueDate {
             Text(dueText(due, progress))
@@ -224,6 +231,44 @@ struct ProjectDetailView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassCard()
+    }
+
+    /// The project's notes, newest first, and a button to start one in it.
+    private var notesPane: some View {
+        let notes = store.data.notes(inProject: project.id)
+        return VStack(alignment: .leading, spacing: 10) {
+            SectionTitle("Notes", trailing: AnyView(
+                Button { openNewNote() } label: { Label("New Note", systemImage: "square.and.pencil") }
+                    .secondaryActionStyle(project.color.color, compact: true)
+            ))
+            if notes.isEmpty {
+                Text("Decisions, ideas and what's next, kept with the project.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(notes) { note in
+                #if os(macOS)
+                Button { store.showNote(note.id) } label: { NoteRow(note: note) }
+                    .buttonStyle(.plain)
+                #else
+                NavigationLink { NoteEditor(noteID: note.id) } label: { NoteRow(note: note) }
+                    .buttonStyle(.plain)
+                #endif
+            }
+        }
+        .glassCard()
+        #if os(iOS)
+        .navigationDestination(item: $newNoteID) { NoteEditor(noteID: $0) }
+        #endif
+    }
+
+    private func openNewNote() {
+        let id = store.newNote(projectID: project.id)
+        #if os(macOS)
+        store.showNote(id)
+        #else
+        newNoteID = id
+        #endif
     }
 
     private var linksPane: some View {

@@ -94,9 +94,11 @@ struct RootView: View {
                 switch destination {
                 case .goal(let id): store.route = .goal(id)
                 case .project(let id): store.route = .project(id)
-                case .note: break
+                case .note(let id): store.showNote(id)
                 }
             }
+        case .notes:
+            NotesView()
         case .insights:
             InsightsView()
         case .journal:

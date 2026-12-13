@@ -102,6 +102,11 @@ struct MomentumCommands: Commands {
                 store.sheet = .newGoal
             }
             .keyboardShortcut("n", modifiers: .command)
+            Button("New Note") {
+                openWindow(id: "main")
+                store.showNote(store.newNote())
+            }
+            .keyboardShortcut("n", modifiers: [.command, .option])
             Button("To-dos from Videos…") {
                 openWindow(id: "main")
                 store.sheet = .importTodos(link: nil)
@@ -123,6 +128,10 @@ struct MomentumCommands: Commands {
                 .keyboardShortcut("3", modifiers: .command)
             Button("Awards") { show(.awards) }
                 .keyboardShortcut("4", modifiers: .command)
+            Button("Notes") { show(.notes) }
+                .keyboardShortcut("1", modifiers: [.command, .option])
+            Button("Board") { show(.board) }
+                .keyboardShortcut("2", modifiers: [.command, .option])
             Divider()
             ForEach(Array(store.engine.activeGoals.prefix(5).enumerated()), id: \.element.id) { index, goal in
                 Button { show(.goal(goal.id)) } label: { Label(goal.name, systemImage: goal.symbol) }

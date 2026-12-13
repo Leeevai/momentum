@@ -26,7 +26,7 @@ struct MobileSettings: View {
                         }
                     }
                 } footer: {
-                    Text("Reorder, archive and restore goals.")
+                    Text("Groups, projects and goals: reorder, archive and restore them.")
                 }
                 Section {
                     PalettePicker(columns: 4)

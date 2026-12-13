@@ -12,8 +12,21 @@ struct BoardView: View {
     @AppStorage("board.showsNoStatus") private var showsNoStatus = true
     @State private var addingColumn = false
     @State private var newColumnName = ""
+    /// The lane scrolled to the leading edge, so the board can settle on a whole lane when one
+    /// is added or deleted.
+    @State private var scrolledLane: BoardLane.ID?
 
     private var filter: BoardFilter { BoardFilter(stored: storedFilter) }
+
+    /// After lanes change, show a new one, or the neighbour of one just deleted, instead of
+    /// stopping between two.
+    private func settle(from old: [BoardLane.ID], to new: [BoardLane.ID]) {
+        if let added = new.first(where: { !old.contains($0) }), new.count > old.count {
+            withAnimation { scrolledLane = added }
+        } else if let current = scrolledLane, !new.contains(current), let index = old.firstIndex(of: current) {
+            withAnimation { scrolledLane = new.isEmpty ? nil : new[min(index, new.count - 1)] }
+        }
+    }
 
     var body: some View {
         let lanes = store.data.boardLanes(filter, showsNoStatus: showsNoStatus)
@@ -34,7 +47,9 @@ struct BoardView: View {
                 .frame(maxHeight: .infinity, alignment: .top)
             }
             .scrollTargetBehavior(.viewAligned)
+            .scrollPosition(id: $scrolledLane, anchor: .leading)
             .scrollIndicators(.hidden)
+            .onChange(of: lanes.map(\.id)) { old, new in settle(from: old, to: new) }
         }
         .background(Aurora())
         .navigationTitle("Board")
