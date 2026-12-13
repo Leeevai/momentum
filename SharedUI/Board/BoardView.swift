@@ -256,7 +256,10 @@ private struct BoardLaneView: View {
     }
 
     private func card(_ item: BoardItem) -> some View {
-        Button {
+        // Read now, while the lane is drawn: the drag preview below runs later, outside any view
+        // update, where the environment can't be read.
+        let store = store
+        return Button {
             open(item.destination)
         } label: {
             BoardCardView(item: item, isTargeted: targetedCard == item.id)
@@ -264,11 +267,12 @@ private struct BoardLaneView: View {
         .buttonStyle(.plain)
         .draggable(item.id.uuidString) {
             // The preview is drawn apart from the screen, without its environment: hand it the
-            // store and palette the card reads, or it traps the moment a drag starts.
+            // store the card and the palette read, or it traps the moment a drag starts. The
+            // store goes outermost, since `storePalette` reads it too.
             BoardCardView(item: item, isTargeted: true)
                 .frame(width: 260)
-                .environment(store)
                 .storePalette()
+                .environment(store)
         }
         .dropDestination(for: String.self) { ids, _ in
             drop(ids, before: item.id)
