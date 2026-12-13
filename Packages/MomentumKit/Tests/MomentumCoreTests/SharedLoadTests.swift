@@ -25,4 +25,33 @@ struct SharedLoadTests {
         #expect(counts == Array(repeating: 2, count: 16))
         #expect(store.decodeCount == 1)
     }
+
+    @Test("Everyone shares one engine until the file changes")
+    func sharedEngine() throws {
+        let (url, folder) = try makeFile(goals: [checkInGoal()])
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let engines = EngineCache(store: FileStore(fileURL: url))
+        #expect(engines.engine(calendar: testCalendar).data.goals.count == 1)
+        #expect(engines.engine(calendar: testCalendar).data.goals.count == 1)
+        #expect(engines.builds == 1)
+
+        // Another process (the app) adds a goal; its save moves the file's date.
+        FileStore(fileURL: url).update { $0.upsert(checkInGoal()) }
+        let later = (FileStore(fileURL: url).modificationDate() ?? .now).addingTimeInterval(5)
+        try FileManager.default.setAttributes([.modificationDate: later], ofItemAtPath: url.path)
+        #expect(engines.engine(calendar: testCalendar).data.goals.count == 2)
+        #expect(engines.builds == 2)
+    }
+
+    @Test("A different calendar gets its own engine")
+    func calendarChange() throws {
+        let (url, folder) = try makeFile(goals: [checkInGoal()])
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let engines = EngineCache(store: FileStore(fileURL: url))
+        var elsewhere = testCalendar
+        elsewhere.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        _ = engines.engine(calendar: testCalendar)
+        #expect(engines.engine(calendar: elsewhere).calendar.timeZone == elsewhere.timeZone)
+        #expect(engines.builds == 2)
+    }
 }
