@@ -243,7 +243,8 @@ struct NoteRow: View {
                 if let group {
                     Text("·")
                     OrganizationIcon(symbol: group.symbol, color: group.color, size: 12)
-                    Text(group.name)
+                    // Where it's kept, as the editor says it: the group, then the project.
+                    Text([group.name, project?.name].compactMap { $0 }.joined(separator: " › "))
                         .lineLimit(1)
                 }
             }
@@ -260,4 +261,6 @@ struct NoteRow: View {
         let data = store.data
         return data.groupID(of: note).flatMap { id in data.allGroups(includingArchived: true).first { $0.id == id } }
     }
+
+    private var project: Project? { note.projectID.flatMap(store.data.project) }
 }
