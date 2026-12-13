@@ -7,6 +7,10 @@ All notable changes to Momentum are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- Claude can keep your notes and board too: write, find, edit and pin notes, see the board, move
+  goals, projects and notes between columns, and add or change columns.
+- Notes, and a board whose columns you choose, saved and synced with the rest of your data. The
+  screens for them come next.
 - A board: your goals, projects and notes in columns that scroll sideways, as on a GitHub
   project. Drag cards between and within columns; add, rename, recolor, reorder or remove
   columns; filter by kind and group. In the Mac sidebar, and a tab on iPhone.

@@ -111,7 +111,7 @@ extension MomentumTools {
     private static let goal = text("The goal: its name (any unique part of it works) or its id.")
     private static let periods = ["daily", "weekly", "monthly", "yearly", "total"]
 
-    public static let definitions: [ToolDefinition] = goalDefinitions + organizationDefinitions
+    public static let definitions: [ToolDefinition] = goalDefinitions + organizationDefinitions + workspaceDefinitions
 
     static let goalDefinitions: [ToolDefinition] = [
         ToolDefinition(
@@ -335,4 +335,108 @@ extension MomentumTools {
             readOnly: false
         ),
     ]
+
+    private static let noteRef = text("The note: its title (any unique part works) or its id.")
+    private static let columnRef = text("The board column: its name (any unique part works) or its id.")
+
+    static let workspaceDefinitions: [ToolDefinition] = [
+        ToolDefinition(
+            name: "list_notes",
+            description: "The notes, pinned first then newest, with where each lives (group › project) and its first line. Narrow by group, project or a search of title and text.",
+            inputSchema: object([
+                "group": groupRef,
+                "project": projectRef,
+                "search": text("Words to find in a note's title or text."),
+                "include_archived": flag("Include archived notes. Default false."),
+            ]),
+            readOnly: true
+        ),
+        ToolDefinition(
+            name: "get_note",
+            description: "A note's full text, where it lives and its column on the board.",
+            inputSchema: object(["note": noteRef], required: ["note"]),
+            readOnly: true
+        ),
+        ToolDefinition(
+            name: "add_note",
+            description: "Write a note: a title and text (Markdown reads well), on its own or in a group or project, optionally pinned or put in a board column.",
+            inputSchema: object([
+                "title": text("Its title. Optional when there's text: the first line stands in."),
+                "body": text("Its text."),
+                "group": text("The group to keep it in: its name or id (see list_groups)."),
+                "project": text("The project to keep it in (it joins the project's group): its name or id."),
+                "pinned": flag("Pin it to the top of the notes."),
+                "column": text("A board column to put it in, e.g. To do."),
+            ]),
+            readOnly: false
+        ),
+        ToolDefinition(
+            name: "update_note",
+            description: "Change a note: its title, replace or add to its text, move it to a group or project (empty string for none), pin, or archive it.",
+            inputSchema: object([
+                "note": noteRef,
+                "title": text("A new title."),
+                "body": text("New text, replacing what's there."),
+                "append": text("Text to add at the end, on a new line."),
+                "group": text("The group to move it to, out of any project; empty for no group."),
+                "project": text("The project to move it to; empty to take it out of its project."),
+                "pinned": flag("Pin (true) or unpin (false)."),
+                "archived": flag("Archive (true) or restore (false)."),
+            ], required: ["note"]),
+            readOnly: false
+        ),
+        ToolDefinition(
+            name: "delete_note",
+            description: "Delete a note for good (the app can undo it there, Claude can't). Prefer update_note with archived: true unless asked to delete.",
+            inputSchema: object(["note": noteRef], required: ["note"]),
+            readOnly: false
+        ),
+        ToolDefinition(
+            name: "show_board",
+            description: "The board as columns, left to right, with the goals, projects and notes in each, in order, and those with no status.",
+            inputSchema: object([
+                "kinds": list("Which kinds to show: goals, projects, notes. Default all."),
+                "group": groupRef,
+            ]),
+            readOnly: true
+        ),
+        ToolDefinition(
+            name: "move_card",
+            description: "Move a goal, project or note to a board column (or “No status”), last in it or before another card.",
+            inputSchema: object([
+                "item": text("The goal, project or note: its name or id."),
+                "kind": choice(["goal", "project", "note"], "What the item is, when a name could be more than one."),
+                "column": text("The column, e.g. Doing, or “No status”."),
+                "before": text("A card in that column to put it before; last when left out."),
+            ], required: ["item", "column"]),
+            readOnly: false
+        ),
+        ToolDefinition(
+            name: "add_column",
+            description: "Add a column at the right end of the board, e.g. Review or Waiting.",
+            inputSchema: object([
+                "name": text("Its name."),
+                "color": choice(GoalColor.allCases.map(\.rawValue), "Its color. Default: one not used yet."),
+            ], required: ["name"]),
+            readOnly: false
+        ),
+        ToolDefinition(
+            name: "update_column",
+            description: "Rename, recolor or move a board column.",
+            inputSchema: object([
+                "column": columnRef,
+                "name": text("A new name."),
+                "color": choice(GoalColor.allCases.map(\.rawValue), "A new color."),
+                "position": number("Where it goes, counting from 1 at the left."),
+            ], required: ["column"]),
+            readOnly: false
+        ),
+        ToolDefinition(
+            name: "delete_column",
+            description: "Delete a board column; its cards go to No status. The board keeps at least one column.",
+            inputSchema: object(["column": columnRef], required: ["column"]),
+            readOnly: false
+        ),
+    ]
+
 }
