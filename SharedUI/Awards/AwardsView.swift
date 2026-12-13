@@ -43,21 +43,18 @@ struct AwardsView: View {
                     ForEach(Achievement.Family.allCases, id: \.self) { family in
                         let items = progress.filter { $0.achievement.family == family }
                         VStack(alignment: .leading, spacing: 14) {
-                            HStack {
-                                Text(family.title)
-                                    .paneTitleStyle()
-                                Text("\(items.filter(\.isEarned).count)/\(items.count)")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                                    .monospacedDigit()
-                            }
                             LazyVGrid(columns: [GridItem(.adaptive(minimum: 132, maximum: 170), spacing: 18)], alignment: .leading, spacing: 22) {
                                 ForEach(items) { item in
                                     medalButton(item, place: "grid", size: 70)
                                 }
                             }
                         }
-                        .glassCard(padding: 20)
+                        .panel(family.title, trailing: AnyView(
+                            Text("\(items.filter(\.isEarned).count)/\(items.count)")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                                .monospacedDigit()
+                        ), padding: 20)
                     }
                 }
                 .padding(Metrics.screenPadding)
