@@ -324,7 +324,10 @@ Measured on five years of heavy use (29,000 entries): building the engine takes 
 (day keys come from time zone arithmetic in `DayMath`, not `Calendar`); streak history is
 memoized across engines under a fingerprint of everything it depends on; undo patches and sync
 stamps diff only the stretch of entries that changed; a save doesn't decode a file whose date
-hasn't moved since this process wrote it; achievements are measured off the main thread.
+hasn't moved since this process wrote it; reads that arrive together decode a version of the file
+once, and `EngineCache` gives everyone in a process one engine per version (the widget extension
+is asked for every widget's timeline at once, and iOS stops it at about 30 MB); achievements are
+measured off the main thread.
 
 ## Signing
 
