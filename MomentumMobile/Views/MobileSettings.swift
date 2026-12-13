@@ -36,6 +36,14 @@ struct MobileSettings: View {
                 } footer: {
                     Text("The accent, the aurora behind every screen, every goal's color and the widgets follow the palette. Tap New to make your own, or touch and hold a palette to customize it.")
                 }
+                Section {
+                    AppIconPicker()
+                        .padding(.vertical, 6)
+                } header: {
+                    Text("App icon")
+                } footer: {
+                    Text("Each icon has its own dark and tinted look for the Home Screen.")
+                }
                 Section("Focus") {
                     Picker("Default session length", selection: binding(\.defaultFocusMinutes, preferences)) {
                         ForEach(FocusLengthMenu.lengths, id: \.self) { Text("\($0) minutes").tag($0) }
@@ -88,7 +96,7 @@ struct MobileSettings: View {
                     } header: {
                         Text("Sync")
                     } footer: {
-                        Text("Pick the same folder on your Mac and your iPhone. Each device keeps its own file there and merges the others'.")
+                        Text("Pick the same folder on your Mac and your iPhone. Each device keeps its own file there and merges the others'. Your Apple Watch follows this iPhone, and with Background App Refresh on, the iPhone catches up now and then in the background.")
                     }
                 }
                 Section("Coach and journal") {
