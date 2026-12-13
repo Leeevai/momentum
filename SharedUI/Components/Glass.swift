@@ -3,10 +3,10 @@ import SwiftUI
 
 // MARK: - Buttons
 
-/// A capsule button, glasscn's Button. Prominent pills are its default variant: a flat fill of the
-/// tint with a lit top edge and a glow of the tint, the same on every system. Secondary pills are
-/// its tinted variant: tinted Liquid Glass on macOS 26 and iOS 26 (interactive, morphing with
-/// other glass in their container), a tinted fill before. Presses squash a touch.
+/// A button with rounded corners, as the dashboard's are. Prominent ones are a flat fill of the
+/// tint, for the one main action in a place; secondary ones a pane under a border, with the label
+/// in the tint. No glow, sheen or glass. Presses squash a touch. Named for the capsules the first
+/// look used.
 struct GlassPillStyle: ButtonStyle {
     var tint: Color
     var prominent = true
@@ -26,46 +26,28 @@ struct GlassPillStyle: ButtonStyle {
         @Environment(\.isEnabled) private var isEnabled
         @State private var isHovered = false
 
-        private var wash: Double { colorScheme == .dark ? 0.22 : 0.16 }
-
         var body: some View {
-            let label = configuration.label
-                .font((compact ? Font.callout : Font.body).weight(.semibold))
+            let tokens = GlassTokens(colorScheme)
+            let shape = RoundedRectangle(cornerRadius: compact ? GlassTokens.controlRadius - 2 : GlassTokens.controlRadius,
+                                         style: .continuous)
+            configuration.label
+                .font((compact ? Font.callout : Font.body).weight(.medium))
                 .labelStyle(.titleAndIcon)
-                .padding(.horizontal, compact ? 14 : 20)
-                .padding(.vertical, compact ? 7 : 10)
+                .padding(.horizontal, compact ? 10 : 14)
+                .padding(.vertical, compact ? 5 : 8)
                 .foregroundStyle(prominent ? tint.foreground(in: environment) : tint)
-                .contentShape(Capsule())
-            #if compiler(>=6.2)
-            if #available(macOS 26.0, iOS 26.0, *), !prominent {
-                label
-                    .glassEffect(.regular.tint(tint.opacity(wash)).interactive(), in: Capsule())
-                    .scaleEffect(configuration.isPressed ? GlassTokens.pressScale : 1)
-                    .opacity(isEnabled ? 1 : 0.45)
-                    .animation(GlassTokens.motion, value: configuration.isPressed)
-            } else {
-                fallback(label)
-            }
-            #else
-            fallback(label)
-            #endif
-        }
-
-        private func fallback(_ label: some View) -> some View {
-            label
                 .background {
-                    if prominent {
-                        Capsule().fill(tint)
-                            // glasscn's inset highlight: a white line along the top edge.
-                            .overlay(Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.3), .white.opacity(0)], startPoint: .top, endPoint: .center), lineWidth: 1))
-                            .shadow(color: tint.opacity(isHovered ? 0.45 : 0.32), radius: 11, y: 8)
-                    } else {
-                        Capsule().fill(tint.opacity(isHovered ? wash + 0.08 : wash))
-                    }
+                    shape.fill(prominent ? AnyShapeStyle(tint) : AnyShapeStyle(tokens.fill))
+                        .overlay(shape.fill(Color.primary.opacity(isHovered ? 0.06 : 0)))
+                        .overlay {
+                            if !prominent {
+                                shape.strokeBorder(tokens.rim, lineWidth: GlassTokens.rimWidth)
+                            }
+                        }
                 }
-                .brightness(isHovered && prominent ? 0.05 : 0)
+                .contentShape(shape)
                 .scaleEffect(configuration.isPressed ? GlassTokens.pressScale : 1)
-                .opacity(isEnabled ? (configuration.isPressed ? 0.88 : 1) : 0.45)
+                .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)
                 .onHover { isHovered = $0 }
                 .animation(GlassTokens.motion, value: configuration.isPressed)
                 .animation(.easeOut(duration: 0.15), value: isHovered)
@@ -79,24 +61,9 @@ extension View {
         buttonStyle(GlassPillStyle(tint: tint, prominent: true, compact: compact))
     }
 
-    /// A secondary action: a tinted pill, Liquid Glass where the system has it.
+    /// A secondary action: a neutral pill with its label in the tint.
     func secondaryActionStyle(_ tint: Color, compact: Bool = false) -> some View {
         buttonStyle(GlassPillStyle(tint: tint, prominent: false, compact: compact))
-    }
-
-    /// Joins this view's glass to others with the same id, so they morph into one another as
-    /// they appear and disappear (macOS 26). No effect earlier.
-    @ViewBuilder
-    func glassMorphID(_ id: String, in namespace: Namespace.ID) -> some View {
-        #if compiler(>=6.2)
-        if #available(macOS 26.0, iOS 26.0, *) {
-            self.glassEffectID(id, in: namespace)
-        } else {
-            self
-        }
-        #else
-        self
-        #endif
     }
 }
 
@@ -110,24 +77,6 @@ extension View {
         } else {
             self
         }
-    }
-}
-
-/// Groups glass shapes so they blend and morph together (macOS 26); a plain stack before.
-struct GlassGroup<Content: View>: View {
-    var spacing: CGFloat = 12
-    @ViewBuilder var content: Content
-
-    var body: some View {
-        #if compiler(>=6.2)
-        if #available(macOS 26.0, iOS 26.0, *) {
-            GlassEffectContainer(spacing: spacing) { content }
-        } else {
-            content
-        }
-        #else
-        content
-        #endif
     }
 }
 
@@ -148,9 +97,8 @@ struct RingStack: View {
                 let tint = palette.color(ring.goal.color)
                 ZStack {
                     Circle()
-                        .stroke(tint.opacity(0.16), lineWidth: lineWidth)
+                        .stroke(tint.opacity(0.14), lineWidth: lineWidth)
                     RingSweep(progress: ring.progress, color: ring.goal.color, lineWidth: lineWidth)
-                        .shadow(color: tint.opacity(ring.progress >= 1 ? 0.5 : 0.25), radius: lineWidth * 0.35)
                 }
                 .padding(inset + lineWidth / 2)
             }

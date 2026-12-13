@@ -13,6 +13,11 @@ struct GoalEditor: View {
     @State private var reminderRepeat: Int?
     @State private var reminderUntil: Date
     @State private var hasDeadline: Bool
+    /// Where the goal goes: a project, else straight in a group (nil: none). Read from the data
+    /// when the sheet appears, since a goal in a category is in its category's group.
+    @State private var projectID: UUID?
+    @State private var groupID: UUID?
+    @State private var placed = false
 
     init(goal: Goal, isNew: Bool, onBack: (() -> Void)? = nil) {
         self.isNew = isNew
@@ -58,6 +63,7 @@ struct GoalEditor: View {
             guard isNew, old != kind else { return }
             applyDefaults(for: kind)
         }
+        .onAppear(perform: place)
     }
 
     // MARK: - Sections
@@ -96,23 +102,20 @@ struct GoalEditor: View {
             LabeledContent("Color") {
                 ColorChooser(selection: $draft.color)
             }
-            LabeledContent("Category") {
-                HStack {
-                    TextField("Category", text: $draft.category, prompt: Text("None"))
-                        .labelsHidden()
-                    Menu {
-                        ForEach(categorySuggestions, id: \.self) { name in
-                            Button(name) { draft.category = name }
-                        }
-                        if !draft.category.isEmpty {
-                            Divider()
-                            Button("None") { draft.category = "" }
-                        }
-                    } label: {
-                        Image(systemName: "tag")
+            Picker("Project", selection: $projectID) {
+                Text("None").tag(UUID?.none)
+                ForEach(store.data.projects.filter { !$0.isArchived || $0.id == projectID }) { project in
+                    Text(project.name).tag(UUID?.some(project.id))
+                }
+            }
+            if let project = projectID.flatMap(store.data.project) {
+                LabeledContent("Group", value: project.groupID.flatMap(store.data.group)?.name ?? "None")
+            } else {
+                Picker("Group", selection: $groupID) {
+                    Text("None").tag(UUID?.none)
+                    ForEach(store.data.allGroups()) { group in
+                        Text(group.name).tag(UUID?.some(group.id))
                     }
-                    .menuStyle(.borderlessButton)
-                    .fixedSize()
                 }
             }
             TextField("Why it matters", text: $draft.details, prompt: Text("Optional: a note to your future self"), axis: .vertical)
@@ -283,12 +286,17 @@ struct GoalEditor: View {
 
     // MARK: - Behavior
 
-    private var categorySuggestions: [String] {
-        var names = GoalCategory.presets
-        for goal in store.data.goals where !goal.category.isEmpty && !names.contains(goal.category) {
-            names.append(goal.category)
+    /// Reads where the goal is, once: a new goal started from a project's page goes into it.
+    private func place() {
+        guard !placed else { return }
+        placed = true
+        if isNew, let pending = store.newGoalProjectID {
+            projectID = pending
+            store.newGoalProjectID = nil
+        } else {
+            projectID = draft.projectID.flatMap(store.data.project)?.id
         }
-        return names
+        groupID = store.data.groupID(of: draft)
     }
 
     private func applyDefaults(for kind: GoalKind) {
@@ -328,6 +336,12 @@ struct GoalEditor: View {
                 // Only the settings this sheet edits: milestones, books, links and breaks may have
                 // changed (from a widget, the menu bar) since it opened.
                 data.updateGoal(goal.id) { $0.applySettings(from: goal) }
+            }
+            // Its place, through the operations that keep its category the group's name.
+            if let projectID {
+                data.setProject(projectID, forGoal: goal.id)
+            } else if data.project(of: goal) != nil || groupID != data.groupID(of: goal) || isNew {
+                data.setGroup(groupID, forGoal: goal.id)
             }
         }
         if isNew { store.select(goal.id) }
@@ -472,7 +486,7 @@ struct ColorChooser: View {
                     withAnimation(.snappy) { selection = option }
                 } label: {
                     Circle()
-                        .fill(palette.linear(option))
+                        .fill(palette.color(option))
                         .frame(width: 20, height: 20)
                         .overlay(Circle().strokeBorder(Color.primary.opacity(isSelected ? 0.9 : 0), lineWidth: 2).padding(-3))
                         .scaleEffect(isSelected ? 1.1 : 1)
@@ -510,7 +524,7 @@ struct WeekdayChooser: View {
                         Text(symbols[day - 1])
                             .font(.caption.weight(.semibold))
                             .frame(width: 44, height: 28)
-                            .background(Capsule().fill(isOn ? AnyShapeStyle(tint.gradient) : AnyShapeStyle(Color.primary.opacity(0.07))))
+                            .background(Capsule().fill(isOn ? AnyShapeStyle(tint) : AnyShapeStyle(Color.primary.opacity(0.07))))
                             .foregroundStyle(isOn ? tint.foreground(in: environment) : Color.primary)
                     }
                     .buttonStyle(.plain)
