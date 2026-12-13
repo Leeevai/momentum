@@ -92,6 +92,19 @@ public enum SyncMerge {
         merged.projects = Set(localProjects.keys).union(remoteProjects.keys).compactMap { id in
             pick(localProjects[id], remoteProjects[id], key: SyncState.project(id), stampsA: local.sync, stampsB: remote.sync)
         }.sorted { ($0.sortOrder, $0.createdAt, $0.id.uuidString) < ($1.sortOrder, $1.createdAt, $1.id.uuidString) }
+        // Notes, board columns and cards, record by record the same way.
+        func records<T: Codable & Equatable & Identifiable & OrganizationRecord>(
+            _ a: [T], _ b: [T], key: (UUID) -> String
+        ) -> [T] where T.ID == UUID {
+            let left = Dictionary(a.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            let right = Dictionary(b.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            return Set(left.keys).union(right.keys).compactMap { id in
+                pick(left[id], right[id], key: key(id), stampsA: local.sync, stampsB: remote.sync)
+            }.sorted { ($0.sortOrder, $0.createdAt, $0.id.uuidString) < ($1.sortOrder, $1.createdAt, $1.id.uuidString) }
+        }
+        merged.notes = records(local.notes, remote.notes, key: SyncState.note)
+        merged.boardColumns = records(local.boardColumns, remote.boardColumns, key: SyncState.boardColumn)
+        merged.boardCards = records(local.boardCards, remote.boardCards, key: SyncState.boardCard)
 
         // Single values.
         // The session and the break each take their latest change. Plain last-writer-wins is what

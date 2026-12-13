@@ -2,6 +2,18 @@ import Foundation
 import Testing
 @testable import MomentumCore
 
+/// A device's copy, changed through the stamper as the app's saves are.
+private struct Copy {
+    var data: AppData
+
+    mutating func change(at time: Date, _ body: (inout AppData) -> Void) {
+        var after = data
+        body(&after)
+        if after != data { SyncStamper.stamp(&after, from: data, at: time) }
+        data = after
+    }
+}
+
 private func at(_ seconds: Double) -> Date { referenceNow.addingTimeInterval(seconds) }
 
 private func named(_ name: String) -> Goal {
@@ -160,5 +172,69 @@ struct BoardTests {
         data.deleteNote(note.id)
         let cards = data.boardCards
         #expect(cards.isEmpty)
+    }
+}
+
+@Suite("Notes and the board: sync and undo")
+struct WorkspaceSyncTests {
+    @Test("A card moved on one device and its goal edited on another both stand")
+    func moveAndEdit() throws {
+        var mac = Copy(data: AppData(goals: [named("Write")]))
+        let id = mac.data.goals[0].id
+        var phone = Copy(data: mac.data)
+        let doing = BoardColumn.defaults[1].id
+        mac.change(at: at(5)) { $0.moveCard(id, to: doing, at: at(5)) }
+        phone.change(at: at(6)) { $0.updateGoal(id) { $0.name = "Write daily" } }
+        let merged = SyncMerge.merge(mac.data, phone.data)
+        let reversed = SyncMerge.merge(phone.data, mac.data)
+        let column = merged.columnID(of: id)
+        let name = merged.goal(id)?.name
+        #expect(column == doing)
+        #expect(name == "Write daily")
+        #expect(merged == reversed)
+    }
+
+    @Test("Notes merge record by record; a delete beats an older edit")
+    func notes() {
+        var mac = Copy(data: AppData())
+        mac.change(at: at(1)) { _ = $0.addNote(title: "Plan", at: at(1)) }
+        let id = mac.data.notes[0].id
+        var phone = Copy(data: mac.data)
+        mac.change(at: at(3)) { $0.updateNote(id, at: at(3)) { $0.body = "From the Mac" } }
+        phone.change(at: at(2)) { _ = $0.addNote(title: "Groceries", at: at(2)) }
+        let merged = SyncMerge.merge(mac.data, phone.data)
+        let titles = merged.activeNotes.map(\.title).sorted()
+        let body = merged.note(id)?.body
+        #expect(titles == ["Groceries", "Plan"])
+        #expect(body == "From the Mac")
+        phone.change(at: at(4)) { $0.deleteNote(id) }
+        let afterDelete = SyncMerge.merge(mac.data, phone.data).note(id)
+        #expect(afterDelete == nil)
+    }
+
+    @Test("Two devices editing the default columns agree on them")
+    func defaultColumns() {
+        var mac = Copy(data: AppData())
+        var phone = Copy(data: AppData())
+        mac.change(at: at(1)) { $0.updateColumn(BoardColumn.defaults[0].id) { $0.name = "Backlog" } }
+        phone.change(at: at(2)) { _ = $0.addColumn(name: "Review", at: at(2)) }
+        let merged = SyncMerge.merge(mac.data, phone.data)
+        let names = merged.columns.map(\.name)
+        #expect(names == ["Backlog", "Doing", "Done", "Review"])
+    }
+
+    @Test("Undo takes back a new note and a card's move")
+    func undo() {
+        var data = AppData(goals: [named("Write")])
+        let id = data.goals[0].id
+        data.moveCard(id, to: BoardColumn.defaults[0].id, at: at(1))
+        let before = data
+        _ = data.addNote(title: "Plan")
+        data.moveCard(id, to: BoardColumn.defaults[2].id, at: at(2))
+        DataPatch(from: before, to: data).undo(on: &data)
+        let notes = data.notes
+        let column = data.columnID(of: id)
+        #expect(notes.isEmpty)
+        #expect(column == BoardColumn.defaults[0].id)
     }
 }
