@@ -54,6 +54,22 @@ app group container, `~/Library/Group Containers/<team>.<prefix>.momentum/Moment
 - **Nothing is ever silently lost.** An unreadable file is copied aside before Momentum starts
   fresh, and an import keeps the previous file as a backup.
 
+### Groups and projects
+
+`AppData.groups` and `AppData.projects` organize the goals. A **group** is an area (Work,
+Health); a **project** is a finish line made of goals, with a status, dates, links and notes, and
+sits in a group. A goal is in a project (and so in its group), or straight in a group, or in none
+(`AppData.groupID(of:)`).
+
+- **Categories are groups.** A goal with a category and no group belongs to its category's group,
+  whose id is a name-based UUID (`GoalGroup.categoryGroupID`). Every device derives the same one,
+  so nothing is written to adopt categories; editing such a group stores it under that id.
+- **The category follows the group.** Putting a goal in a group, or renaming the group, sets the
+  goal's category to the group's name, so the Focus filter and older versions of the app, which
+  only know categories, still group it the same.
+- **Order lives in the records** (`sortOrder`), so a reorder is a change to the records it moved,
+  and syncs like any other.
+
 ## Progress is derived, not stored
 
 The file stores facts: log entries (with a date, an amount in base units, an optional note, book
@@ -195,7 +211,7 @@ only its own file there, `<device id>.momentum-sync`, so no two devices ever wri
 and no sync service has a conflict to resolve.
 
 - **Every save is stamped.** `FileStore.transform` runs `SyncStamper`, which records in
-  `AppData.sync` when each goal, entry and journal day last changed, and leaves a tombstone for
+  `AppData.sync` when each goal, entry, journal day, group and project last changed, and leaves a tombstone for
   anything deleted. Entries that were only ever added need no stamp.
 - **Merging is record by record.** `SyncMerge.merge` takes the latest change to each record,
   keeps deletions unless the record changed again afterwards, unions the entries, and keeps each
