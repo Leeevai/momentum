@@ -7,6 +7,7 @@ struct MobileRoot: View {
     @Environment(\.undoManager) private var undoManager
     @State private var tab: MobileTab = .today
     @State private var todayPath: [UUID] = []
+    @State private var boardPath: [BoardDestination] = []
 
     // The body is split up so the compiler checks each part on its own: as one long chain it
     // gives up ("unable to type-check this expression in reasonable time") on Xcode 26.
@@ -21,6 +22,14 @@ struct MobileRoot: View {
             MobileTodayView(path: $todayPath)
                 .tabItem { Label("Today", systemImage: "sun.max.fill") }
                 .tag(MobileTab.today)
+            NavigationStack(path: $boardPath) {
+                BoardView { boardPath.append($0) }
+                    .navigationDestination(for: BoardDestination.self) { destination in
+                        BoardPage(destination: destination)
+                    }
+            }
+            .tabItem { Label("Board", systemImage: "rectangle.split.3x1.fill") }
+            .tag(MobileTab.board)
             NavigationStack { JournalView() }
                 .tabItem { Label("Journal", systemImage: "book.closed.fill") }
                 .tag(MobileTab.journal)
@@ -116,6 +125,7 @@ struct MobileRoot: View {
         case .goal(let id):
             tab = .today
             if todayPath.last != id { todayPath = [id] }
+        case .board: tab = .board
         case .journal: tab = .journal
         case .insights: tab = .insights
         case .awards: tab = .awards
@@ -132,14 +142,32 @@ struct MobileRoot: View {
 }
 
 enum MobileTab: Hashable {
-    case today, journal, insights, awards
+    case today, board, journal, insights, awards
 
     var route: Route {
         switch self {
         case .today: .today
+        case .board: .board
         case .journal: .journal
         case .insights: .insights
         case .awards: .awards
+        }
+    }
+}
+
+/// A page the board opens on iPhone, pushed in the board's own stack.
+private struct BoardPage: View {
+    @Environment(GoalStore.self) private var store
+    let destination: BoardDestination
+
+    var body: some View {
+        switch destination {
+        case .goal(let id):
+            if let goal = store.goal(id) { GoalDetailView(goal: goal) }
+        case .project(let id):
+            if let project = store.data.project(id) { ProjectDetailView(project: project) }
+        case .note:
+            EmptyView()
         }
     }
 }

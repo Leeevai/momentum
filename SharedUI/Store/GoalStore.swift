@@ -9,6 +9,7 @@ import UIKit
 
 enum Route: Hashable {
     case today
+    case board
     case journal
     case insights
     case awards
