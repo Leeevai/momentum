@@ -71,6 +71,8 @@ All notable changes to Momentum are recorded here. The format follows
 
 ### Changed
 - On iPhone, Awards are inside Insights (the trophy at the top), so the tab bar keeps to five.
+- Widgets use less memory with many of them on screen, so iOS is less likely to stop them and
+  leave them showing old progress.
 - A cleaner, more structured look, after Cloudflare's dashboard: panes are solid under a crisp
   border, each section of a goal's page, Insights and Awards sits in a panel with its title on a
   strip above it, and buttons have rounded corners. Your palette, goal colors and black dark mode
