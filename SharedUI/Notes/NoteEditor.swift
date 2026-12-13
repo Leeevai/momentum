@@ -110,7 +110,11 @@ struct NoteEditor: View {
 
     private func load(_ note: Note) {
         guard loadedID != note.id else { return }
-        if let loadedID { store.saveNote(loadedID, title: title, body: text) }
+        if let previous = loadedID {
+            // Leaving one note for another on the Mac: keep what was typed, or let an empty one go.
+            store.saveNote(previous, title: title, body: text)
+            store.discardIfEmpty(previous)
+        }
         loadedID = note.id
         title = note.title
         text = note.body

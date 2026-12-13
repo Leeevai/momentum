@@ -18,7 +18,6 @@ struct Sidebar: View {
                     .badge(summary.total - summary.done)
                     .tag(Route.today)
                 Label("Notes", systemImage: "note.text")
-                    .badge(store.data.activeNotes.count)
                     .tag(Route.notes)
                 Label("Board", systemImage: "rectangle.split.3x1")
                     .tag(Route.board)

@@ -47,7 +47,6 @@ struct MobileRoot: View {
                     .toolbar {
                         ToolbarItem(placement: .primaryAction) {
                             Button { showsAwards = true } label: { Label("Awards", systemImage: "trophy") }
-                                .badge(newAwards)
                         }
                     }
                     .navigationDestination(isPresented: $showsAwards) { AwardsView() }
