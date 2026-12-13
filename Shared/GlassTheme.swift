@@ -2,7 +2,8 @@ import MomentumCore
 import SwiftUI
 
 // The app's palettes follow glasscn's themes (https://glasscn.app, MIT license, copyright 2026 Tim
-// Mikeladze), drawn minimally: flat panes on a plain ground faintly tinted by the palette.
+// Mikeladze). The surfaces they're drawn on follow Cloudflare's dashboard and its Kumo design
+// system (https://github.com/cloudflare/kumo, MIT license): solid panes under a crisp border.
 
 extension Color {
     /// A palette color, defined in OKLCH.
@@ -169,37 +170,49 @@ extension View {
     }
 }
 
-/// The look in numbers: a pane's fill and hairline, the fill of quiet controls, radii and motion,
-/// in light and dark. Panes are flat: no blur, sheen, glow or shadow, so color is left to the
-/// goals' rings and the one main action on a screen.
+/// The look in numbers, after Cloudflare's dashboard (Kumo's tokens): a pane's solid fill and
+/// crisp border, the raised strip a panel's header sits on, the hairline between rows, the fill
+/// of quiet controls, radii and motion, in light and dark. No blur, sheen, glow or shadow, so
+/// color is left to the goals and the one main action on a screen. Named for the frosted glass
+/// the first look used.
 struct GlassTokens {
-    /// A pane's fill, a step off the screen's ground: lighter in light mode, lighter in dark.
+    /// A pane's fill: white in light mode (Kumo's base), a near-black step off pure black in dark.
     let fill: Color
     /// A quieter fill, for wells and rows inside a pane.
     let subtleFill: Color
-    /// The pane's hairline edge.
+    /// The strip a panel's header sits on, a shade off the pane, as Kumo's layer card has it.
+    let raised: Color
+    /// The pane's border.
     let rim: Color
-    /// Neutral fill for secondary controls, tracks and wells.
+    /// The hairline between rows, and around the pane inside a panel.
+    let divider: Color
+    /// Neutral fill for tracks, wells and hovered controls.
     let controlFill: Color
 
     init(_ scheme: ColorScheme) {
         if scheme == .dark {
-            fill = .white.opacity(0.055)
+            fill = Color(white: 0.06)
             subtleFill = .white.opacity(0.035)
-            rim = .white.opacity(0.07)
-            controlFill = .white.opacity(0.09)
+            raised = Color(white: 0.035)
+            rim = Color(white: 0.17)
+            divider = Color(white: 0.13)
+            controlFill = .white.opacity(0.08)
         } else {
-            fill = .white.opacity(0.7)
-            subtleFill = .white.opacity(0.45)
-            rim = .black.opacity(0.06)
+            fill = .white
+            subtleFill = .black.opacity(0.025)
+            raised = Color(white: 0.975)
+            rim = .black.opacity(0.1)
+            divider = .black.opacity(0.07)
             controlFill = .black.opacity(0.05)
         }
     }
 
-    /// Panes and cards.
-    static let surfaceRadius: CGFloat = 16
-    /// Fields, tiles and other controls that aren't capsules.
-    static let controlRadius: CGFloat = 10
+    /// Panes and panels: Kumo's 8 points, a touch softer to sit with the system's controls.
+    static let surfaceRadius: CGFloat = 10
+    /// Buttons, fields, tiles and other controls.
+    static let controlRadius: CGFloat = 8
+    /// A pane's border.
+    static let rimWidth: CGFloat = 1
     /// How far a press squashes a control.
     static let pressScale: CGFloat = 0.98
     /// A short ease-out with no overshoot.
