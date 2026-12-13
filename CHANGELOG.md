@@ -7,6 +7,8 @@ All notable changes to Momentum are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- Notes, and a board whose columns you choose, saved and synced with the rest of your data. The
+  screens for them come next.
 - On the Mac, a goal's or project's window shows where it sits under its title ("Learning ›
   Rust Projects"), Today's sections show how many goals they hold, and a project that's planned,
   paused or done says so in a badge.
