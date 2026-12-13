@@ -3,7 +3,10 @@ import SwiftUI
 
 struct Sidebar: View {
     @Environment(GoalStore.self) private var store
-    @State private var showsArchive = false
+    /// Archived goals stay folded away until opened; remembered on this Mac.
+    @AppStorage("sidebar.showsArchive") private var showsArchive = false
+    /// The groups (and "Other") folded shut, by section id, comma-separated; remembered on this Mac.
+    @AppStorage("sidebar.foldedSections") private var foldedSections = ""
     /// Projects folded shut, their goals hidden.
     @State private var collapsed: Set<UUID> = []
     @State private var deletingGroup: MomentumCore.GoalGroup?
@@ -26,7 +29,7 @@ struct Sidebar: View {
             }
 
             ForEach(sections) { section in
-                Section {
+                Section(isExpanded: isExpanded(section.id)) {
                     ForEach(section.projects) { project in
                         DisclosureGroup(isExpanded: expanded(project.id)) {
                             ForEach(goals(in: project)) { goal in
@@ -45,7 +48,7 @@ struct Sidebar: View {
                         store.reorder(section.goals, from: source, to: destination)
                     }
                 } header: {
-                    sectionHeader(section)
+                    sectionHeader(section, folded: !isExpanded(section.id).wrappedValue)
                 }
             }
 
@@ -58,7 +61,8 @@ struct Sidebar: View {
                             .contextMenu { GoalContextMenu(goal: goal) }
                     }
                 } header: {
-                    Text("Archived")
+                    SidebarSectionHeader(title: "Archived", symbol: "archivebox", color: .gray,
+                                         count: showsArchive ? nil : engine.archivedGoals.count)
                 }
             }
         }
@@ -128,6 +132,19 @@ struct Sidebar: View {
             .contextMenu { GoalContextMenu(goal: goal) }
     }
 
+    /// Whether a group's section is open: all are, until folded.
+    private func isExpanded(_ sectionID: String) -> Binding<Bool> {
+        Binding(get: { !folded.contains(sectionID) }, set: { isOpen in
+            var set = folded
+            if isOpen { set.remove(sectionID) } else { set.insert(sectionID) }
+            foldedSections = set.sorted().joined(separator: ",")
+        })
+    }
+
+    private var folded: Set<String> {
+        Set(foldedSections.split(separator: ",").map(String.init))
+    }
+
     private func expanded(_ id: UUID) -> Binding<Bool> {
         Binding(get: { !collapsed.contains(id) }, set: { isOpen in
             if isOpen { collapsed.remove(id) } else { collapsed.insert(id) }
@@ -135,9 +152,11 @@ struct Sidebar: View {
     }
 
     @ViewBuilder
-    private func sectionHeader(_ section: SidebarSection) -> some View {
+    private func sectionHeader(_ section: SidebarSection, folded: Bool) -> some View {
+        // Folded, a section says how much it holds.
+        let count = folded ? section.projects.count + section.goals.count : nil
         if let group = section.group {
-            Label(group.name, systemImage: group.symbol)
+            SidebarSectionHeader(title: group.name, symbol: group.symbol, color: group.color, count: count)
                 .contextMenu {
                     Button("Edit Group…", systemImage: "pencil") { store.sheet = .group(group) }
                     Button("New Project in Group…", systemImage: Project.defaultSymbol) { store.sheet = .project(nil, groupID: group.id) }
@@ -146,7 +165,7 @@ struct Sidebar: View {
                     Button("Delete Group…", systemImage: "trash", role: .destructive) { deletingGroup = group }
                 }
         } else {
-            Text(section.title)
+            SidebarSectionHeader(title: section.title, symbol: "tray", color: .gray, count: count)
         }
     }
 
@@ -174,6 +193,30 @@ struct Sidebar: View {
     }
 
     /// Reorders within one category section by rewriting those goals' slots in the full list.
+}
+
+/// A sidebar section's header: the group's icon on a small tile of its color, its name, and how
+/// much it holds while folded. Quiet, as the dashboard's sidebar headings are.
+private struct SidebarSectionHeader: View {
+    let title: String
+    let symbol: String
+    let color: GoalColor
+    var count: Int?
+
+    var body: some View {
+        HStack(spacing: 7) {
+            OrganizationIcon(symbol: symbol, color: color, size: 16)
+            Text(title)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            if let count, count > 0 {
+                Badge(text: "\(count)")
+                    .monospacedDigit()
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
 }
 
 private struct SidebarGoalRow: View {

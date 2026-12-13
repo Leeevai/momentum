@@ -64,6 +64,8 @@ All notable changes to Momentum are recorded here. The format follows
   your Mac without the app being opened.
 
 ### Changed
+- The Mac sidebar shows each group's icon in its color, and every group folds away from its
+  header, showing how much it holds; the Mac remembers which are folded.
 - A cleaner, more structured look, after Cloudflare's dashboard: panes are solid under a crisp
   border, each section of a goal's page, Insights and Awards sits in a panel with its title on a
   strip above it, and buttons have rounded corners. Your palette, goal colors and black dark mode
