@@ -111,13 +111,15 @@ extension MomentumTools {
     private static let goal = text("The goal: its name (any unique part of it works) or its id.")
     private static let periods = ["daily", "weekly", "monthly", "yearly", "total"]
 
-    public static let definitions: [ToolDefinition] = [
+    public static let definitions: [ToolDefinition] = goalDefinitions + organizationDefinitions
+
+    static let goalDefinitions: [ToolDefinition] = [
         ToolDefinition(
             name: "list_goals",
-            description: "List the goals by category, each with its target, this period's progress, its streak and id.",
+            description: "List the goals by group, each with its target, this period's progress, its streak, its project and id.",
             inputSchema: object([
                 "include_archived": flag("Include archived goals too. Default false."),
-                "category": text("Only goals in this category."),
+                "group": text("Only goals in this group (a category is a group)."),
             ]),
             readOnly: true
         ),
@@ -151,7 +153,9 @@ extension MomentumTools {
                 "target": number("How much per period: minutes for time, books for books, a number in the unit otherwise. Not used for milestones."),
                 "period": choice(periods, "How often the target resets. Default daily (books: yearly, milestones: total)."),
                 "unit": text("For count and amount goals: what is counted, e.g. “pages”, “km”, “workouts”."),
-                "category": text("A category to group it under, e.g. Learning, Health, Work."),
+                "category": text("A category to group it under, e.g. Learning, Health, Work. Prefer group."),
+                "group": text("The group to put it in: its name or id (see list_groups)."),
+                "project": text("The project to put it in: its name or id (see list_projects). It joins the project's group."),
                 "details": text("Notes about the goal."),
                 "color": choice(GoalColor.allCases.map(\.rawValue), "Its color. Default: one not used much yet."),
                 "symbol": text("An SF Symbol name for its icon, e.g. “book.fill”. Default: one for its kind."),
@@ -228,6 +232,106 @@ extension MomentumTools {
                 "url": text("The link, http:// or https://."),
                 "title": text("What to call it. Default: the site's name."),
             ], required: ["goal", "url"]),
+            readOnly: false
+        ),
+    ]
+
+    private static let groupRef = text("The group: its name (any unique part works) or its id.")
+    private static let projectRef = text("The project: its name (any unique part works) or its id.")
+    private static let statuses = ProjectStatus.allCases.map(\.rawValue)
+
+    static let organizationDefinitions: [ToolDefinition] = [
+        ToolDefinition(
+            name: "list_groups",
+            description: "The groups (areas like Work, Health; each category is one), each with its projects and the goals in no project, and what's in no group.",
+            inputSchema: object([:]),
+            readOnly: true
+        ),
+        ToolDefinition(
+            name: "add_group",
+            description: "Add a group: an area goals and projects sit under.",
+            inputSchema: object([
+                "name": text("Its name, e.g. Work."),
+                "symbol": text("An SF Symbol name for its icon, e.g. “briefcase”."),
+                "color": choice(GoalColor.allCases.map(\.rawValue), "Its color. Default gray."),
+                "details": text("What it's for."),
+            ], required: ["name"]),
+            readOnly: false
+        ),
+        ToolDefinition(
+            name: "update_group",
+            description: "Change a group: renaming it renames the category of every goal in it. Fields not given stay.",
+            inputSchema: object([
+                "group": groupRef,
+                "name": text("A new name."),
+                "symbol": text("A new SF Symbol name."),
+                "color": choice(GoalColor.allCases.map(\.rawValue), "A new color."),
+                "details": text("New details."),
+                "archived": flag("Archive it (true) or restore it (false)."),
+            ], required: ["group"]),
+            readOnly: false
+        ),
+        ToolDefinition(
+            name: "list_projects",
+            description: "The projects, each with its status, progress (its goals together), goals done, due date and id.",
+            inputSchema: object([
+                "group": text("Only projects in this group."),
+                "include_done": flag("Include done projects. Default true."),
+                "include_archived": flag("Include archived projects. Default false."),
+            ]),
+            readOnly: true
+        ),
+        ToolDefinition(
+            name: "get_project",
+            description: "One project in full: status, group, outcome, dates with days left, progress, its goals with their progress, notes and links.",
+            inputSchema: object(["project": projectRef], required: ["project"]),
+            readOnly: true
+        ),
+        ToolDefinition(
+            name: "add_project",
+            description: "Add a project: a finish line made of goals, e.g. “Launch the app” or “Learn Rust”.",
+            inputSchema: object([
+                "name": text("Its name."),
+                "details": text("The outcome: what finishing it looks like."),
+                "notes": text("Notes: decisions, what's next, what's in the way."),
+                "group": text("The group to put it in (name or id)."),
+                "status": choice(statuses, "Where it stands. Default active."),
+                "start": text("When it starts, YYYY-MM-DD."),
+                "due": text("When it's due, YYYY-MM-DD."),
+                "color": choice(GoalColor.allCases.map(\.rawValue), "Its color."),
+                "symbol": text("An SF Symbol name for its icon, e.g. “shippingbox”."),
+                "goals": list("Existing goals to put in it (names or ids)."),
+            ], required: ["name"]),
+            readOnly: false
+        ),
+        ToolDefinition(
+            name: "update_project",
+            description: "Change a project: status, details, notes, dates, group, links. Fields not given stay; an empty string clears a date or the group.",
+            inputSchema: object([
+                "project": projectRef,
+                "name": text("A new name."),
+                "details": text("A new outcome."),
+                "notes": text("New notes, replacing the old."),
+                "append_notes": text("A line to add to the notes."),
+                "group": text("A group to move it to (its goals move too); empty for none."),
+                "status": choice(statuses, "A new status; done records when."),
+                "start": text("A start date, YYYY-MM-DD; empty to clear."),
+                "due": text("A due date, YYYY-MM-DD; empty to clear."),
+                "color": choice(GoalColor.allCases.map(\.rawValue), "A new color."),
+                "symbol": text("A new SF Symbol name."),
+                "add_link": text("A link to add, http:// or https://."),
+                "archived": flag("Archive it (true) or restore it (false)."),
+            ], required: ["project"]),
+            readOnly: false
+        ),
+        ToolDefinition(
+            name: "move_goal",
+            description: "Put a goal in a project (it joins the project's group) or straight in a group. Give project or group; an empty string takes it out.",
+            inputSchema: object([
+                "goal": goal,
+                "project": text("The project to put it in; empty to take it out of its project."),
+                "group": text("The group to put it in, out of any project; empty for no group."),
+            ], required: ["goal"]),
             readOnly: false
         ),
     ]

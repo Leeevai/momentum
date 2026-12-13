@@ -49,7 +49,9 @@ public final class MomentumTools: Sendable {
         case "add_milestone": return try addMilestone(args)
         case "complete_milestone": return try completeMilestone(args)
         case "add_link": return try addLink(args)
-        default: throw ToolError("There's no tool named \(name).")
+        default:
+            if let text = try callOrganization(name, args) { return text }
+            throw ToolError("There's no tool named \(name).")
         }
     }
 
@@ -60,18 +62,20 @@ public final class MomentumTools: Sendable {
         let engine = ProgressEngine(data: data, calendar: calendar)
         let now = clock()
         let includeArchived = args.bool("include_archived") ?? false
-        let category = args.string("category")
+        let category = args.string("group") ?? args.string("category")
+        let groupName = { (goal: Goal) in data.groupID(of: goal).flatMap(data.group)?.name ?? "" }
         let goals = data.goals.filter { goal in
             (includeArchived || !goal.isArchived)
-                && (category.map { goal.category.localizedCaseInsensitiveCompare($0) == .orderedSame } ?? true)
+                && (category.map { groupName(goal).localizedCaseInsensitiveCompare($0) == .orderedSame } ?? true)
         }
         guard !goals.isEmpty else {
             return category.map { "No goals in “\($0)”." } ?? "No goals yet. Add one with add_goal."
         }
         var sections: [(name: String, lines: [String])] = []
         for goal in goals {
-            let name = goal.category.isEmpty ? "No category" : goal.category
-            let line = "- " + summary(of: goal, engine: engine, now: now)
+            let name = groupName(goal).isEmpty ? "No group" : groupName(goal)
+            let project = data.project(of: goal).map { " (project: \($0.name))" } ?? ""
+            let line = "- " + summary(of: goal, engine: engine, now: now) + project
             if let index = sections.firstIndex(where: { $0.name == name }) {
                 sections[index].lines.append(line)
             } else {
@@ -178,6 +182,8 @@ public final class MomentumTools: Sendable {
         }
         let color = try args.string("color").map(Self.color) ?? GoalColor.suggested(besides: data.goals)
         let milestones = (args.strings("milestones") ?? []).filter { !$0.isEmpty }.map { Milestone(title: $0) }
+        let project = try args.string("project").flatMap { $0.isEmpty ? nil : try resolveProject($0, in: data) }
+        let group = try args.string("group").flatMap { $0.isEmpty ? nil : try resolveGroup($0, in: data) }
         let goal = Goal(
             name: name,
             symbol: args.string("symbol"),
@@ -193,8 +199,12 @@ public final class MomentumTools: Sendable {
             milestones: milestones,
             createdAt: clock()
         )
-        try write { $0.upsert(goal) }
-        return "Added “\(goal.name)”: \(goal.targetDescription). [id: \(goal.id)]"
+        try write { data in
+            data.upsert(goal)
+            if let project { data.setProject(project.id, forGoal: goal.id) } else if let group { data.setGroup(group.id, forGoal: goal.id) }
+        }
+        let place = project.map { " in the project “\($0.name)”" } ?? group.map { " in “\($0.name)”" } ?? ""
+        return "Added “\(goal.name)”\(place): \(goal.targetDescription). [id: \(goal.id)]"
     }
 
     private func updateGoal(_ args: Arguments) throws -> String {
