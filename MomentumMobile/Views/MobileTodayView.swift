@@ -90,7 +90,7 @@ struct MobileTodayView: View {
     private func section(_ title: String, goals: [Goal]) -> some View {
         if !goals.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                SectionTitle(title)
+                TodaySectionTitle(title: title, count: goals.count)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 12)], spacing: 12) {
                     ForEach(goals) { goal in
                         GoalCard(goal: goal) { path.append(goal.id) }

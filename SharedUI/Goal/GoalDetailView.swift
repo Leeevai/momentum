@@ -41,10 +41,7 @@ struct GoalDetailView: View {
     /// Where the goal sits and what it aims for, as the dashboard's breadcrumb does it:
     /// "Learning › Rust Projects · 3 milestones".
     private var subtitle: String {
-        let data = store.data
-        let place = [data.groupID(of: goal).flatMap { data.group($0)?.name }, data.project(of: goal)?.name].compactMap { $0 }
-        let breadcrumb = place.isEmpty ? [] : [place.joined(separator: " › ")]
-        return (breadcrumb + [goal.targetDescription]).joined(separator: " · ")
+        [store.data.breadcrumb(of: goal), goal.targetDescription].compactMap { $0 }.joined(separator: " · ")
     }
     #endif
 }
@@ -123,11 +120,11 @@ private struct GoalHeader: View {
         }
     }
 
-    /// Category, target, schedule and reminder, wrapping onto a second line on a phone.
+    /// Where it sits, target, schedule and reminder, wrapping onto a second line on a phone.
     @ViewBuilder
     private var meta: some View {
-        if !goal.category.isEmpty {
-            CategoryPill(text: goal.category)
+        if let place = store.data.breadcrumb(of: goal) {
+            Badge(text: place, systemImage: store.data.project(of: goal) == nil ? GoalGroup.defaultSymbol : Project.defaultSymbol)
         }
         Label(goal.targetDescription, systemImage: goal.kind.symbolName)
         Label(goal.scheduleDescription(), systemImage: "calendar")

@@ -339,3 +339,12 @@ extension ProjectStatus {
         }
     }
 }
+
+extension AppData {
+    /// Where a goal sits, as a breadcrumb: its group, then its project ("Learning › Rust
+    /// Projects"); nil for a goal in neither.
+    func breadcrumb(of goal: Goal) -> String? {
+        let place = [groupID(of: goal).flatMap { group($0)?.name }, project(of: goal)?.name].compactMap { $0 }
+        return place.isEmpty ? nil : place.joined(separator: " › ")
+    }
+}
