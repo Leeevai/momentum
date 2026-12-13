@@ -59,6 +59,10 @@ All notable changes to Momentum are recorded here. The format follows
   your Mac without the app being opened.
 
 ### Changed
+- A cleaner, more structured look, after Cloudflare's dashboard: panes are solid under a crisp
+  border, each section of a goal's page, Insights and Awards sits in a panel with its title on a
+  strip above it, and buttons have rounded corners. Your palette, goal colors and black dark mode
+  are unchanged.
 - A calmer, minimal look on the Mac and iPhone: flat panes on a plain ground tinted by your
   palette, with color kept for each goal's ring and the one main action. No more glass, glows,
   gradients or drifting aurora on content. Today shows your goals right after the timer and the

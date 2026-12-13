@@ -48,7 +48,6 @@ struct ReadingSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SectionTitle(kind.sectionTitle, trailing: goal.currentBook == nil ? AnyView(addButton) : nil)
             if let book = goal.currentBook {
                 CurrentBookRow(goal: goal, book: book) {
                     pageText = kind == .video ? Formatting.clock(Double(book.currentPage)) : "\(book.currentPage)"
@@ -71,7 +70,7 @@ struct ReadingSection: View {
                 }
             }
         }
-        .glassCard(tint: goal.tint)
+        .panel(kind.sectionTitle, trailing: goal.currentBook == nil ? AnyView(addButton) : nil, tint: goal.tint)
         .alert(goal.setPositionTitle, isPresented: isSettingPage, presenting: settingPage) { book in
             TextField(kind == .video ? "1:23:40" : goal.setPositionTitle, text: $pageText)
                 #if os(iOS)

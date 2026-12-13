@@ -117,8 +117,6 @@ private struct FocusChart: View {
         let order = Array(NSOrderedSet(array: names)) as? [String] ?? []
         let colors = order.map { name in store.data.goals.first { $0.name == name }?.tint ?? .accent }
         VStack(alignment: .leading, spacing: 12) {
-            Text("Focus time per day")
-                .paneTitleStyle()
             Chart(report.focusByDay) { day in
                 BarMark(
                     x: .value("Day", day.day, unit: .day),
@@ -139,7 +137,7 @@ private struct FocusChart: View {
             .chartLegend(position: .bottom, alignment: .leading)
             .frame(height: 230)
         }
-        .glassCard(tint: .focus)
+        .panel("Focus time per day", tint: .focus)
     }
 }
 
@@ -152,8 +150,6 @@ private struct WeekdayChart: View {
         let buckets = order.compactMap { day in report.focusByWeekday.first { $0.index == day } }
         let best = buckets.max { $0.seconds < $1.seconds }
         VStack(alignment: .leading, spacing: 12) {
-            Text("By weekday")
-                .paneTitleStyle()
             if let best, best.seconds > 0 {
                 Text("\(Calendar.current.weekdaySymbols[best.index - 1])s are your strongest days.")
                     .font(.callout)
@@ -170,7 +166,7 @@ private struct WeekdayChart: View {
             .chartYAxis(.hidden)
             .frame(height: 160)
         }
-        .glassCard(tint: .focus)
+        .panel("By weekday", tint: .focus)
     }
 }
 
@@ -179,8 +175,6 @@ private struct HourChart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Time of day")
-                .paneTitleStyle()
             if let peak = report.peakHour {
                 let start = Calendar.current.date(bySettingHour: peak, minute: 0, second: 0, of: .now) ?? .now
                 Text("You focus best around \(start.formatted(date: .omitted, time: .shortened)).")
@@ -211,7 +205,7 @@ private struct HourChart: View {
             .chartYAxis(.hidden)
             .frame(height: 160)
         }
-        .glassCard(tint: .swatch(.pink))
+        .panel("Time of day", tint: .swatch(.pink))
     }
 }
 
@@ -221,8 +215,6 @@ private struct FocusQualityCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Focus quality")
-                .paneTitleStyle()
             Text(summary)
                 .font(.callout)
                 .foregroundStyle(.secondary)
@@ -253,7 +245,7 @@ private struct FocusQualityCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard(tint: .focus)
+        .panel("Focus quality", tint: .focus)
     }
 
     private var summary: String {
@@ -358,8 +350,6 @@ private struct MoodCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Mood and momentum")
-                .paneTitleStyle()
             Text(headline)
                 .foregroundStyle(.secondary)
             ViewThatFits(in: .horizontal) {
@@ -374,7 +364,7 @@ private struct MoodCard: View {
                 }
             }
         }
-        .glassCard()
+        .panel("Mood and momentum")
     }
 
     @ViewBuilder
@@ -451,8 +441,6 @@ private struct ScoresCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Goals")
-                .paneTitleStyle()
             if report.scores.isEmpty {
                 Text("Add a goal to see how it's going.")
                     .foregroundStyle(.secondary)
@@ -478,6 +466,6 @@ private struct ScoresCard: View {
                 }
             }
         }
-        .glassCard(tint: .accent)
+        .panel("Goals", tint: .accent)
     }
 }

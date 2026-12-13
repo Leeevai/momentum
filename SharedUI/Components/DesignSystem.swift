@@ -3,9 +3,10 @@ import SwiftUI
 
 // MARK: - Surfaces
 
-/// A pane: a flat fill a step off the ground, under a hairline. No blur, shadow or sheen, so a
-/// screen of panes stays calm. A highlighted pane (a running timer) draws its hairline in its
-/// tint instead. Named for the frosted glass it replaced.
+/// A pane, as Cloudflare's dashboard draws one: a solid fill a step off the ground under a crisp
+/// neutral border. No blur, shadow or sheen, so a screen of panes stays calm. A highlighted pane
+/// (a running timer) draws its border in its tint instead. Named for the frosted glass the first
+/// look used.
 struct GlassCard: ViewModifier {
     var tint: Color?
     var cornerRadius: CGFloat = GlassTokens.surfaceRadius
@@ -21,8 +22,8 @@ struct GlassCard: ViewModifier {
             .padding(padding)
             .background(shape.fill(tokens.fill))
             .overlay {
-                shape.strokeBorder(isHighlighted ? (tint ?? palette.colors.accent).opacity(0.55) : tokens.rim,
-                                   lineWidth: isHighlighted ? 1 : 0.5)
+                shape.strokeBorder(isHighlighted ? (tint ?? palette.colors.accent).opacity(0.6) : tokens.rim,
+                                   lineWidth: GlassTokens.rimWidth)
             }
     }
 }
@@ -32,10 +33,60 @@ extension View {
         modifier(GlassCard(tint: tint, cornerRadius: cornerRadius, padding: padding, isHighlighted: highlighted))
     }
 
+    /// A section in a panel, after Kumo's layer card: its title, and a control on the trailing
+    /// side, on a raised strip, over this view in a pane of its own. A highlighted panel draws
+    /// its border in the tint.
+    func panel(_ title: String, trailing: AnyView? = nil, tint: Color? = nil, padding: CGFloat = 16,
+               highlighted: Bool = false) -> some View {
+        modifier(Panel(title: title, trailing: trailing, tint: tint, padding: padding, isHighlighted: highlighted))
+    }
+
     /// A pane that floats over other content (a toast, a celebration): the system's material, so
     /// it reads over anything, under a hairline, with a soft shadow that lifts it off the screen.
     func floatingPane(padding: CGFloat = 14) -> some View {
         modifier(FloatingPane(padding: padding))
+    }
+}
+
+/// A section's title on a raised strip, and its content in a pane inside, the pane's corners
+/// meeting the panel's. The title strip is one line of quiet text, so a screen of panels reads
+/// as a list of labelled sections.
+private struct Panel: ViewModifier {
+    let title: String
+    let trailing: AnyView?
+    let tint: Color?
+    let padding: CGFloat
+    let isHighlighted: Bool
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.palette) private var palette
+
+    func body(content: Content) -> some View {
+        let tokens = GlassTokens(colorScheme)
+        // The same shape for both: the inner pane's sides and foot lie under the panel's border,
+        // so they draw as one line, and only its top edge shows, curving under the title.
+        let outer = RoundedRectangle(cornerRadius: GlassTokens.surfaceRadius, style: .continuous)
+        let inner = outer
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Text(title)
+                    .paneTitleStyle()
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                trailing
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 38)
+            content
+                .padding(padding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(inner.fill(tokens.fill))
+                .overlay(inner.strokeBorder(tokens.divider, lineWidth: GlassTokens.rimWidth))
+        }
+        .background(outer.fill(tokens.raised))
+        .overlay {
+            outer.strokeBorder(isHighlighted ? (tint ?? palette.colors.accent).opacity(0.6) : tokens.rim,
+                               lineWidth: GlassTokens.rimWidth)
+        }
     }
 }
 
@@ -99,8 +150,9 @@ extension View {
 
 // MARK: - Buttons
 
-/// A round icon button. Prominent ones are a flat disc of the tint; others a neutral well with
-/// the symbol in the tint. Presses squash a touch.
+/// A square icon button with rounded corners, as the dashboard's are. Prominent ones are a flat
+/// fill of the tint; others a pane under a border, with the symbol in the tint. Presses squash a
+/// touch. Named for the round buttons the first look used.
 struct CircleButtonStyle: ButtonStyle {
     var tint: Color = .accent
     var size: CGFloat = 32
@@ -122,17 +174,23 @@ struct CircleButtonStyle: ButtonStyle {
 
         var body: some View {
             let tokens = GlassTokens(colorScheme)
+            let shape = RoundedRectangle(cornerRadius: min(GlassTokens.controlRadius, size * 0.28), style: .continuous)
             configuration.label
                 .font(.system(size: size * 0.38, weight: .semibold))
                 .foregroundStyle(prominent ? tint.foreground(in: environment) : tint)
                 .frame(width: size, height: size)
                 .background {
-                    Circle().fill(prominent ? AnyShapeStyle(tint) : AnyShapeStyle(tokens.controlFill))
-                        .overlay(Circle().fill(Color.primary.opacity(isHovered ? 0.06 : 0)))
+                    shape.fill(prominent ? AnyShapeStyle(tint) : AnyShapeStyle(tokens.fill))
+                        .overlay(shape.fill(Color.primary.opacity(isHovered ? 0.06 : 0)))
+                        .overlay {
+                            if !prominent {
+                                shape.strokeBorder(tokens.rim, lineWidth: GlassTokens.rimWidth)
+                            }
+                        }
                 }
                 .scaleEffect(configuration.isPressed ? GlassTokens.pressScale : 1)
                 .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)
-                .contentShape(Circle())
+                .contentShape(shape)
                 .onHover { isHovered = $0 }
                 .animation(GlassTokens.motion, value: configuration.isPressed)
                 .animation(.easeOut(duration: 0.15), value: isHovered)
@@ -191,9 +249,10 @@ struct SessionClockText: View {
 // MARK: - Small pieces
 
 extension View {
-    /// A section's or a pane's title: small, semibold and secondary, with no icon.
+    /// A section's or a pane's title: small, medium weight and secondary, with no icon, as a
+    /// dashboard panel's header is.
     func paneTitleStyle() -> some View {
-        font(.subheadline.weight(.semibold))
+        font(.subheadline.weight(.medium))
             .foregroundStyle(.secondary)
     }
 }
@@ -258,16 +317,38 @@ struct StatGrid<Content: View>: View {
     }
 }
 
+/// A small label in a pill, for a status or a kind, as the dashboard's badges are: neutral, or a
+/// soft wash of a color with the text in a shade of it that reads.
+struct Badge: View {
+    let text: String
+    var systemImage: String?
+    /// The badge's color; neutral when nil.
+    var tint: Color?
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if let systemImage {
+                Image(systemName: systemImage)
+                    .imageScale(.small)
+            }
+            Text(text)
+                .lineLimit(1)
+        }
+        .font(.caption.weight(.medium))
+        .foregroundStyle(tint.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.secondary))
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(Capsule().fill(tint?.opacity(colorScheme == .dark ? 0.2 : 0.12) ?? Color.primary.opacity(0.06)))
+    }
+}
+
+/// A goal's category, as a neutral badge.
 struct CategoryPill: View {
     let text: String
 
     var body: some View {
-        Text(text)
-            .font(.caption.weight(.medium))
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(Capsule().fill(Color.primary.opacity(0.06)))
+        Badge(text: text)
     }
 }
 

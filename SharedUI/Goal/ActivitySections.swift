@@ -20,35 +20,26 @@ struct ActivityChartCard: View {
         let peak = max(points.map(\.amount).max() ?? 0, dailyTarget.map { $0 * scale } ?? 0) / scale
 
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(goal.kind == .books ? "Pages read" : (isTime ? "Time per day" : "Per day"))
-                    .paneTitleStyle()
-                if let dailyTarget {
-                    HStack(spacing: 4) {
-                        Rectangle()
-                            .fill(Color.primary.opacity(0.35))
-                            .frame(width: 14, height: 1)
-                        Text("target \(isTime ? Formatting.duration(dailyTarget * 60) : Formatting.number(dailyTarget))")
-                    }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .padding(.leading, 6)
-                }
-                Spacer()
-                if let selected {
-                    Text("\(selected.day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())): \(goal.kind == .books ? "\(Formatting.number(selected.amount)) pages" : goal.format(selected.amount))")
-                        .font(.subheadline)
+            if dailyTarget != nil || selected != nil {
+                HStack {
+                    if let dailyTarget {
+                        HStack(spacing: 4) {
+                            Rectangle()
+                                .fill(Color.primary.opacity(0.35))
+                                .frame(width: 14, height: 1)
+                            Text("target \(isTime ? Formatting.duration(dailyTarget * 60) : Formatting.number(dailyTarget))")
+                        }
+                        .font(.caption)
                         .foregroundStyle(.secondary)
-                        .monospacedDigit()
+                    }
+                    Spacer()
+                    if let selected {
+                        Text("\(selected.day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())): \(goal.kind == .books ? "\(Formatting.number(selected.amount)) pages" : goal.format(selected.amount))")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
                 }
-                Picker("Range", selection: $range) {
-                    Text("2W").tag(14)
-                    Text("1M").tag(30)
-                    Text("3M").tag(90)
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 140)
             }
             Chart {
                 ForEach(points) { point in
@@ -85,7 +76,17 @@ struct ActivityChartCard: View {
             .frame(height: 190)
             .animation(.easeInOut(duration: 0.35), value: range)
         }
-        .glassCard()
+        .panel(goal.kind == .books ? "Pages read" : (isTime ? "Time per day" : "Per day"), trailing: AnyView(
+            Picker("Range", selection: $range) {
+                Text("2W").tag(14)
+                Text("1M").tag(30)
+                Text("3M").tag(90)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .controlSize(.small)
+            .frame(width: 132)
+        ))
     }
 
     /// Round gridlines for a minutes axis: 15m, 30m, 1h or 2h apart.
@@ -108,22 +109,6 @@ struct HeatmapCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Activity")
-                    .paneTitleStyle()
-                Spacer()
-                HStack(spacing: 3) {
-                    Text("Less")
-                    ForEach([0.0, 0.33, 0.66, 1.0], id: \.self) { level in
-                        RoundedRectangle(cornerRadius: 3)
-                            .fill(level == 0 ? Color.primary.opacity(0.09) : goal.tint.opacity(0.25 + 0.75 * level))
-                            .frame(width: 11, height: 11)
-                    }
-                    Text("More")
-                }
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-            }
             Heatmap(engine: store.engine, goal: goal, now: store.now, maxCell: 15, onSelect: logsByDay ? { day in
                 store.sheet = .log(goalID: goal.id, day: day)
             } : nil)
@@ -137,7 +122,23 @@ struct HeatmapCard: View {
                     .foregroundStyle(.tertiary)
             }
         }
-        .glassCard()
+        .panel("Activity", trailing: AnyView(legend))
+    }
+
+    /// The heatmap's key, from no activity to the most.
+    private var legend: some View {
+        HStack(spacing: 3) {
+            Text("Less")
+            ForEach([0.0, 0.33, 0.66, 1.0], id: \.self) { level in
+                RoundedRectangle(cornerRadius: 3)
+                    .fill(level == 0 ? Color.primary.opacity(0.09) : goal.tint.opacity(0.25 + 0.75 * level))
+                    .frame(width: 11, height: 11)
+            }
+            Text("More")
+        }
+        .font(.caption2)
+        .foregroundStyle(.secondary)
+        .accessibilityHidden(true)
     }
 
     /// What the heatmap shows, for VoiceOver: "34 active days in the last 12 weeks".
@@ -158,11 +159,6 @@ struct HistorySection: View {
         let entries = store.engine.entries(for: goal)
         let visible = showsAll ? entries : Array(entries.prefix(8))
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitle("History", trailing: AnyView(
-                Text("\(entries.count) entries")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            ))
             if entries.isEmpty {
                 Text("Nothing logged yet. Your sessions and check-ins will show up here.")
                     .font(.callout)
@@ -184,7 +180,12 @@ struct HistorySection: View {
                 .foregroundStyle(goal.tint)
             }
         }
-        .glassCard(tint: goal.tint)
+        .panel("History", trailing: AnyView(
+            Text("\(entries.count) entries")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+        ), tint: goal.tint)
     }
 }
 
