@@ -91,6 +91,8 @@ All notable changes to Momentum are recorded here. The format follows
   included, so a goal has the same color everywhere.
 - With sync on, opening the Apple Watch app shows what you did on your Mac: the iPhone catches up
   with the sync folder before it answers the watch, without the iPhone app being opened.
+- Confetti and award medals follow the palette too, the medals in softer metals, and on iPhone
+  alerts and swipe actions take the palette's accent.
 
 ### Fixed
 - The Today widget could cut off its header with several goals due, the medium size on the Mac
