@@ -46,7 +46,13 @@ struct MobileRoot: View {
                 InsightsView()
                     .toolbar {
                         ToolbarItem(placement: .primaryAction) {
-                            Button { showsAwards = true } label: { Label("Awards", systemImage: "trophy") }
+                            // A filled, lit trophy ties the tab's badge to where the new awards are
+                            // (a toolbar button draws only its symbol, so a dot can't go on it).
+                            Button { showsAwards = true } label: {
+                                Label("Awards", systemImage: newAwards > 0 ? "trophy.fill" : "trophy")
+                            }
+                            .tint(newAwards > 0 ? Color.attention : nil)
+                            .accessibilityValue(newAwards > 0 ? "\(newAwards) new" : "")
                         }
                     }
                     .navigationDestination(isPresented: $showsAwards) { AwardsView() }
