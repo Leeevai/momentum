@@ -23,7 +23,8 @@ private func makeTools(_ goals: [Goal] = []) -> (MomentumTools, FileStore) {
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent("momentum-tools-\(UUID().uuidString)")
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let store = FileStore(fileURL: folder.appendingPathComponent("data.json"))
-    store.update { $0.goals = goals }
+    // Written outright: an update saves nothing for a change that makes no difference (no goals).
+    store.replace(with: AppData(goals: goals))
     return (MomentumTools(store: store, calendar: calendar, clock: { now }), store)
 }
 
