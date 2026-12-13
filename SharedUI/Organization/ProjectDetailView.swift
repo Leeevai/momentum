@@ -30,6 +30,10 @@ struct ProjectDetailView: View {
         }
         .background(Aurora(accent: project.color.color))
         .navigationTitle(project.name)
+        #if os(macOS)
+        .navigationSubtitle([project.groupID.flatMap { store.data.group($0)?.name }, project.status.title].compactMap { $0 }
+            .joined(separator: " · "))
+        #endif
         .toolbar { toolbar }
         .confirmationDialog("Delete \(project.name)?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete Project", role: .destructive) { store.deleteProject(project) }
