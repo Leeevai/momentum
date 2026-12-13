@@ -16,12 +16,15 @@ struct MobileTodayView: View {
         let engine = store.engine
         let now = store.now
         let today = engine.stackOrdered(store.filteredForFocus(engine.todayGoals(now: now)))
+        let upNext = today.filter { !engine.isComplete($0, now: now) }
         let done = today.filter { engine.isComplete($0, now: now) }
+        let resting = store.filteredForFocus(engine.activeGoals.filter { $0.isOnBreak(at: now) && !engine.isRunning($0) })
+        let notToday = notDueToday()
         let plan = store.data.journalEntry(for: DayID(now))
         let tips = store.coachTips
         NavigationStack(path: $path) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 20) {
                     TodayHeader(goals: today)
                     if let filter = store.activeFocusFilter {
                         FocusFilterBanner(filter: filter) {
@@ -31,19 +34,21 @@ struct MobileTodayView: View {
                     if let session = store.data.session, let goal = store.goal(session.goalID) {
                         FocusBanner(goal: goal, session: session)
                             .id(session.startedAt)
-                            .transition(.scale(scale: 0.96).combined(with: .opacity))
+                            .transition(.opacity)
                     } else if let rest = store.data.rest, let goal = store.goal(rest.goalID) {
                         RestBanner(rest: rest, goal: goal)
                             .id(rest.start)
-                            .transition(.scale(scale: 0.96).combined(with: .opacity))
+                            .transition(.opacity)
                     }
                     if engine.activeGoals.isEmpty {
                         WelcomeView()
                     } else {
-                        if !tips.isEmpty { CoachStrip(tips: tips) }
                         if let plan, plan.hasPlan { DayPlanCard(entry: plan) }
+                        upNextSection(today: today, upNext: upNext, resting: resting, notToday: notToday)
+                        if !tips.isEmpty { CoachStrip(tips: tips) }
                         if !engine.timeline(on: now, now: now).isEmpty { FocusTimeline() }
-                        goalSections(today: today, done: done)
+                        section("Done", goals: done)
+                        laterSections(resting: resting, notToday: notToday)
                     }
                 }
                 .padding(.horizontal, 16)
@@ -72,6 +77,9 @@ struct MobileTodayView: View {
                         Button { store.sheet = .importTodos(link: nil) } label: {
                             Label("To-dos from Videos", systemImage: "play.rectangle.on.rectangle")
                         }
+                        Divider()
+                        Button { store.sheet = .project(nil, groupID: nil) } label: { Label("New Project", systemImage: Project.defaultSymbol) }
+                        Button { store.sheet = .group(nil) } label: { Label("New Group", systemImage: GoalGroup.defaultSymbol) }
                     } label: {
                         Label("New Goal", systemImage: "plus")
                     } primaryAction: {
@@ -85,46 +93,51 @@ struct MobileTodayView: View {
                         .zoomTransition(id: id, in: zoom)
                 }
             }
-            .sheet(isPresented: $showsSettings) { MobileSettings() }
+            .sheet(isPresented: $showsSettings) { MobileSettings().darkGround() }
         }
     }
 
-    /// Today's goals, then the ones on a break and the ones not due today, as on the Mac, where
-    /// the sidebar lists them all.
-    @ViewBuilder
-    private func goalSections(today: [Goal], done: [Goal]) -> some View {
+    /// The active goals that aren't due today and aren't on a break. A running goal is always due
+    /// today, so none shows twice.
+    private func notDueToday() -> [Goal] {
         let engine = store.engine
         let now = store.now
-        let upNext = today.filter { !engine.isComplete($0, now: now) }
         let due = Set(engine.todayGoals(now: now).map(\.id))
-        let resting = store.filteredForFocus(engine.activeGoals.filter { $0.isOnBreak(at: now) && !engine.isRunning($0) })
-        let notToday = store.filteredForFocus(engine.activeGoals.filter { !due.contains($0.id) && !$0.isOnBreak(at: now) })
+        return store.filteredForFocus(engine.activeGoals.filter { !due.contains($0.id) && !$0.isOnBreak(at: now) })
+    }
+
+    /// Up next; once everything due is done, a card that says so; and with nothing due, a line
+    /// that says that, as on the Mac.
+    @ViewBuilder
+    private func upNextSection(today: [Goal], upNext: [Goal], resting: [Goal], notToday: [Goal]) -> some View {
         if !upNext.isEmpty {
-            section("Up next", systemImage: "arrow.forward.circle", goals: upNext)
+            section("Up next", goals: upNext)
         } else if !today.isEmpty {
-            AllDoneCard(done: done.count)
-                .transition(.scale(scale: 0.96).combined(with: .opacity))
+            AllDoneCard()
+                .transition(.opacity)
         }
-        section("Done", systemImage: "checkmark.circle", goals: done)
         if today.isEmpty && resting.isEmpty {
             Text(notToday.isEmpty ? "Nothing is due today. Enjoy the day off." : "Nothing is due today. Enjoy the day off, or get ahead on a goal below.")
                 .foregroundStyle(.secondary)
         }
-        if !resting.isEmpty {
-            section("On a break", systemImage: "pause.circle", goals: resting)
-                .opacity(0.75)
-        }
+    }
+
+    /// The goals on a break, dimmed as on the Mac, then the ones not due today: on iPhone no other
+    /// screen opens a goal.
+    @ViewBuilder
+    private func laterSections(resting: [Goal], notToday: [Goal]) -> some View {
+        section("On a break", goals: resting)
+            .opacity(0.75)
         if !notToday.isEmpty {
             notTodaySection(notToday)
         }
     }
 
     @ViewBuilder
-    private func section(_ title: String, systemImage: String, goals: [Goal]) -> some View {
+    private func section(_ title: String, goals: [Goal]) -> some View {
         if !goals.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
-                SectionTitle(title, systemImage: systemImage)
-                    .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 10) {
+                TodaySectionTitle(title: title, count: goals.count)
                 grid(goals)
             }
         }
@@ -134,15 +147,21 @@ struct MobileTodayView: View {
     /// without crowding the day.
     private func notTodaySection(_ goals: [Goal]) -> some View {
         let label = "Not today, \(goals.count) \(Formatting.unit("goals", for: Double(goals.count)))"
-        return VStack(alignment: .leading, spacing: 12) {
+        return VStack(alignment: .leading, spacing: 10) {
             Button {
                 withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { showsNotToday.toggle() }
             } label: {
-                SectionTitle("Not today", systemImage: "calendar", trailing: AnyView(notTodayCount(goals.count)))
-                    .contentShape(Rectangle())
+                HStack(spacing: 8) {
+                    TodaySectionTitle(title: "Not today", count: goals.count)
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(showsNotToday ? 90 : 0))
+                }
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
             .accessibilityLabel(label)
             .accessibilityValue(showsNotToday ? "Shown" : "Hidden")
             .accessibilityHint("Shows or hides the goals that aren't due today")
@@ -152,37 +171,24 @@ struct MobileTodayView: View {
         }
     }
 
-    private func notTodayCount(_ count: Int) -> some View {
-        HStack(spacing: 6) {
-            Text("\(count)")
-                .monospacedDigit()
-            Image(systemName: "chevron.right")
-                .rotationEffect(.degrees(showsNotToday ? 90 : 0))
-        }
-        .font(.subheadline.weight(.semibold))
-    }
-
     private func grid(_ goals: [Goal]) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 14)], spacing: 14) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 12)], spacing: 12) {
             ForEach(goals) { goal in
                 GoalCard(goal: goal) { path.append(goal.id) }
                     .zoomSource(id: goal.id, in: zoom)
-                    .transition(.scale(scale: 0.95).combined(with: .opacity))
+                    .transition(.opacity)
             }
         }
     }
 }
 
-/// Shown in place of Up next once everything due today is done.
+/// Shown in place of Up next once everything due today is done, as the Mac's Today does.
 private struct AllDoneCard: View {
-    let done: Int
-
     var body: some View {
-        HStack(spacing: 14) {
-            Image(systemName: "checkmark.seal.fill")
-                .font(.system(size: 30))
-                .foregroundStyle(Color.success.gradient)
-                .symbolEffect(.bounce, value: done)
+        HStack(spacing: 12) {
+            Image(systemName: "checkmark.circle")
+                .font(.title2)
+                .foregroundStyle(Color.success)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Everything is done for today")
                     .font(.headline)
@@ -192,7 +198,7 @@ private struct AllDoneCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard(tint: .success, highlighted: false)
+        .glassCard()
         .accessibilityElement(children: .combine)
     }
 }
