@@ -91,6 +91,10 @@ All notable changes to Momentum are recorded here. The format follows
   included, so a goal has the same color everywhere.
 - With sync on, opening the Apple Watch app shows what you did on your Mac: the iPhone catches up
   with the sync folder before it answers the watch, without the iPhone app being opened.
+- On iPhone and iPad, Today ends with the goals that aren't due today, folded under Not today, so
+  every goal can be opened, and worked on ahead of time. As on the Mac, goals on a break have a
+  section of their own, Today says when everything is done or nothing is due, and a Focus filter
+  in effect shows with a way to see every goal.
 
 ### Fixed
 - The Today widget could cut off its header with several goals due, the medium size on the Mac
