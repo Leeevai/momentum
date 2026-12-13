@@ -126,8 +126,9 @@ private struct TodayList: View {
         }
     }
 
-    /// One way to lay the widget out.
-    private struct Candidate: Hashable {
+    /// One way to lay the widget out. Codable, because WidgetKit archives the views and needs
+    /// every identity in them to be encodable.
+    private struct Candidate: Hashable, Codable {
         var rows: Int
         var showsMore: Bool
         var showsWeek: Bool
