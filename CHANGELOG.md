@@ -10,6 +10,11 @@ All notable changes to Momentum are recorded here. The format follows
 - Choose the app icon in Settings: Paper, Midnight (the spiral on black, to go with dark mode),
   Mono or Ink. On iPhone each has its own dark and tinted look for the Home Screen; on the Mac
   it's the Dock icon while Momentum is open.
+- Organize goals into groups and projects. A group is an area (Work, Health, Learning) with an
+  icon and a color; your categories are groups already. A project is a finish line made of
+  goals: its outcome, notes, status, start and due dates, links, and its goals' combined
+  progress on its own page. The Mac sidebar and the iPhone's Goals list show them group by
+  group, and the goal editor puts a goal in a group or a project.
 - Log progress the way each goal tracks it. A goal counted in lessons (or modules, classes,
   lectures) keeps your place in a course, one counted in episodes or videos your place in a series,
   and a time goal your place in a video of known length. The Log sheet asks how much you did or
