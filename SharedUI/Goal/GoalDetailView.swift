@@ -16,7 +16,7 @@ struct GoalDetailView: View {
         .background(Aurora(accent: goal.tint))
         .navigationTitle(goal.name)
         #if os(macOS)
-        .navigationSubtitle(goal.targetDescription)
+        .navigationSubtitle(subtitle)
         #endif
         .toolbar {
             ToolbarItemGroup {
@@ -36,6 +36,14 @@ struct GoalDetailView: View {
             }
         }
     }
+
+    #if os(macOS)
+    /// Where the goal sits and what it aims for, as the dashboard's breadcrumb does it:
+    /// "Learning › Rust Projects · 3 milestones".
+    private var subtitle: String {
+        [store.data.breadcrumb(of: goal), goal.targetDescription].compactMap { $0 }.joined(separator: " · ")
+    }
+    #endif
 }
 
 /// Everything on a goal's page. Shown as a page from the sidebar, or inside a Today card that
@@ -112,11 +120,11 @@ private struct GoalHeader: View {
         }
     }
 
-    /// Category, target, schedule and reminder, wrapping onto a second line on a phone.
+    /// Where it sits, target, schedule and reminder, wrapping onto a second line on a phone.
     @ViewBuilder
     private var meta: some View {
-        if !goal.category.isEmpty {
-            CategoryPill(text: goal.category)
+        if let place = store.data.breadcrumb(of: goal) {
+            Badge(text: place, systemImage: store.data.project(of: goal) == nil ? GoalGroup.defaultSymbol : Project.defaultSymbol)
         }
         Label(goal.targetDescription, systemImage: goal.kind.symbolName)
         Label(goal.scheduleDescription(), systemImage: "calendar")

@@ -237,7 +237,7 @@ private struct MiniFocusPlayer: View {
             .buttonStyle(CircleButtonStyle(tint: goal.tint, size: 26))
             .help("Stop and save")
         }
-        .glassCard(tint: goal.tint, cornerRadius: 12, padding: 10, highlighted: true)
+        .glassCard(tint: goal.tint, padding: 10, highlighted: true)
         .contentShape(Rectangle())
         .onTapGesture { store.select(goal.id) }
     }
