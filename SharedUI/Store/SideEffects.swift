@@ -248,8 +248,10 @@ final class NotificationScheduler: NSObject, UNUserNotificationCenterDelegate {
             content.body = reminder.body
             content.sound = .default
             content.categoryIdentifier = Category.reminder
-            content.userInfo = ["goal": reminder.goalID.uuidString]
-            content.threadIdentifier = reminder.goalID.uuidString
+            if let goalID = reminder.goalID {
+                content.userInfo = ["goal": goalID.uuidString]
+                content.threadIdentifier = goalID.uuidString
+            }
             let parts = engine.calendar.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.fireDate)
             let request = UNNotificationRequest(identifier: reminder.identifier, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false))
             do {
@@ -390,6 +392,11 @@ final class NotificationScheduler: NSObject, UNUserNotificationCenterDelegate {
                 Self.activateApp()
             }
         }
+        #if os(iOS)
+        // A button tapped on the Lock Screen runs the app only briefly, often too briefly for the
+        // store's own write to the sync folder, which waits for changes to settle.
+        if Action.timer.contains(action) || action == Action.quickAdd { FolderSync.publish() }
+        #endif
     }
 }
 

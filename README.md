@@ -111,7 +111,14 @@ morphs open into its story.
 ### Reading, properly
 A books goal is a small library: reading, up next, finished and set aside. Find books in the Open
 Library catalog with covers and page counts, import your Goodreads library, log pages with one tap
-and finish books with a rating.
+and finish books with a rating. A goal counted in pages, like 20 pages a day, keeps your place too:
+add the book you're reading, and the page you reached and the pages left move as you log.
+
+### Courses, series and videos
+A goal counted in lessons keeps your place in a course, one counted in episodes your place in a
+series, and a time goal your place in a long video. Log how much you did or where you are now
+("finished lesson 7", "watched up to 1:23:40"), and the difference is logged for you. Time goals can
+be logged from one time to another, and a workout or a run can note how long it took.
 
 ### Insights
 Focus per day by goal against the period before, your strongest weekday, the hour you focus best,
@@ -121,13 +128,18 @@ where time went by category, mood against progress, hit rates and streaks, from 
 Pick the same folder in iCloud Drive (or Dropbox, or any shared folder) on your Mac and your
 iPhone. Each device keeps its own file there and merges the others' record by record: the latest
 change to each goal wins, deletions stick, and progress logged anywhere adds up. No account, no
-server, and nothing to resolve by hand.
+server, and nothing to resolve by hand. Your Apple Watch follows your iPhone, so it's in sync too,
+and with Background App Refresh on, the iPhone catches up now and then in the background.
 
 ### On your wrist
 An Apple Watch app shows today's goals with their rings, starts, pauses and stops the timer, and
-logs a check-in with one tap (or a double tap of your fingers). Complications put today's count,
+logs a check-in with one tap (or a double tap of your fingers). Turn the Digital Crown for your week
+(time focused each day, daily goals met, active days, your best streak and top goals) and for every
+goal you have, and tap + to make a new one from a template or your own. Complications put today's count,
 the next goal or the running timer on your watch face. The iPhone does the work and
-keeps the watch up to date; taps made out of its reach are delivered when it's back.
+keeps the watch up to date; taps made out of its reach are delivered when it's back. With sync
+on, the watch keeps up with your Mac too: each time you open it, the iPhone brings in what changed
+in the sync folder first, without the iPhone app being opened.
 
 ### Widgets everywhere
 Interactive widgets on the Mac desktop and the iPhone Home Screen: **start and stop timers, check
@@ -150,7 +162,7 @@ nothing uploaded.
 
 ### Calm palettes, or your own
 Pick a palette in Settings (Slate, Graphite, Fjord, Sage, Forest, Sand, Clay, Espresso, Dusk or
-Rose) and it sets the accent, the **aurora drifting behind every screen**, **every goal's color**
+Rose) and it sets the accent, the **calm ground behind every screen**, **every goal's color**
 and the widgets, on every device you sync. Each goal keeps its color, drawn as the palette's own
 muted version of it. Or **make your own**: an accent, a background tint, goal colors spread
 around a base hue (spectrum, analogous, complementary, triadic or monochrome), and how light and
@@ -260,7 +272,7 @@ Shipping to the App Store is described in [docs/APP_STORE.md](docs/APP_STORE.md)
 | `SharedUI/` | The store, side effects and every screen both apps share: Today's cards, goal pages, editors, Journal, Insights, Awards, the design system. |
 | `Momentum/` | The Mac app: window and sidebar, menu bar, quick panel and global shortcut, Settings. |
 | `MomentumMobile/` | The iPhone and iPad app: tabs, Today with zoom transitions, Settings, and the link to the watch. |
-| `MomentumWatch/` | The Apple Watch app: today's goals, a page per goal, the timer. It shows a snapshot the iPhone sends. |
+| `MomentumWatch/` | The Apple Watch app: Today, Week and Goals pages, a page per goal, the timer, New Goal. It shows a snapshot the iPhone sends. |
 | `MomentumWidgets/` | The widgets, for both platforms, and the iPhone Live Activity. |
 | `Shared/` | Code the apps and widgets all compile: storage location, App Intents, the Live Activity model. |
 | `Config/` | Signing (`Shared.xcconfig`), entitlements and Info.plists. |
@@ -288,5 +300,5 @@ branches, the commit format, pull requests and releases.
 
 [MIT](LICENSE) © 2026 Leeevai
 
-The look follows [glasscn](https://glasscn.app) (MIT, © 2026 Tim Mikeladze): its palettes, its
-glass and its aurora, ported to SwiftUI.
+The palettes follow the themes of [glasscn](https://glasscn.app) (MIT, © 2026 Tim Mikeladze),
+ported to SwiftUI.

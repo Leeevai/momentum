@@ -82,7 +82,8 @@ struct LogProgressIntent: AppIntent {
         let updated = SharedStore.update { data in
             switch stored.kind {
             case .time:
-                data.log(bounded(amount ?? stored.quickAddStep / 60, 24 * 60) * 60, for: stored.id)
+                // Through logReading, so a video being watched moves along too.
+                data.logReading(bounded(amount ?? stored.quickAddStep / 60, 24 * 60) * 60, for: stored.id)
             case .books:
                 if let book = stored.currentBook {
                     data.logPages(Int(bounded(amount ?? stored.quickAddStep, 100_000)), in: book.id, of: stored.id)
@@ -90,7 +91,8 @@ struct LogProgressIntent: AppIntent {
             case .milestones:
                 data.completeNextMilestone(in: stored.id)
             case .count, .amount:
-                data.log(bounded(amount ?? stored.quickAddStep, AppData.entryLimit), for: stored.id)
+                // Progress in what the goal follows moves it: pages in the book, lessons in the course.
+                data.logReading(bounded(amount ?? stored.quickAddStep, AppData.entryLimit), for: stored.id)
             }
         }
         let engine = ProgressEngine(data: updated)
