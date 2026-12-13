@@ -51,6 +51,8 @@ struct ReviewRoundTests {
         changed.challenge = Challenge(start: DayID(year: 2026, month: 10, day: 1), days: 7)
         changed.createdAt = referenceNow.addingTimeInterval(-1)
         changed.archivedAt = referenceNow
+        changed.groupID = UUID()
+        changed.projectID = UUID()
 
         // Every stored property must differ, so a field added later and left out of `revert`
         // fails here.

@@ -7,6 +7,46 @@ All notable changes to Momentum are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- On the Mac, a goal's or project's window shows where it sits under its title ("Learning ›
+  Rust Projects"), Today's sections show how many goals they hold, and a project that's planned,
+  paused or done says so in a badge.
+- A goal's page shows its group and project at the top on iPhone and Mac, and iPhone Today's
+  sections show how many goals they hold.
+- Tell Claude to add and log things in Momentum: an MCP server on your Mac lets Claude list your
+  goals and today's progress, add or change goals, log progress, and check off milestones. It
+  works through the sync folder, so changes reach every device. Set it up with
+  `scripts/install-mcp.sh`.
+- Choose the app icon in Settings: Paper, Midnight (the spiral on black, to go with dark mode),
+  Mono or Ink. On iPhone each has its own dark and tinted look for the Home Screen; on the Mac
+  it's the Dock icon while Momentum is open.
+- Organize goals into groups and projects. A group is an area (Work, Health, Learning) with an
+  icon and a color; your categories are groups already. A project is a finish line made of
+  goals: its outcome, notes, status, start and due dates, links, and its goals' combined
+  progress on its own page. The Mac sidebar and the iPhone's Goals list show them group by
+  group, and the goal editor puts a goal in a group or a project.
+- Log progress the way each goal tracks it. A goal counted in lessons (or modules, classes,
+  lectures) keeps your place in a course, one counted in episodes or videos your place in a series,
+  and a time goal your place in a video of known length. The Log sheet asks how much you did or
+  where you are now ("I'm on page 134", "Finished lesson 7", "watched up to 1:23:40") and logs the
+  difference; books get the same choice. The goal's page shows where you are and what's left, and
+  the + button, widgets and the watch move it along. New templates: Finish a course and Watch a
+  lecture series.
+- Log a time goal from one time to another ("7:10 to 7:45"), and note how long a workout or a run
+  took: the history shows "1 workout · 45m", or "5 km · 28m · 5:36/km".
+- Keep your place in a book on a goal counted in pages, like 20 pages a day: add the book you're
+  reading on the goal's page, and every page you log (the + button, the Log sheet, a widget, Siri
+  or the watch) moves its bookmark. The goal shows the page you reached, of how many, and the pages
+  left; Set Page jumps to a page, and the book finishes on its last one.
+- The watch shows the page you reached in the book you're reading, on the goal's page.
+- Combine Into, in a goal's menu: when the same goal ended up twice (made on two devices before
+  they synced), move one's logs, milestones, books and links into the other, which keeps its own
+  target and schedule, and remove it on every device. It works between goals that count the same
+  way, and can be undone.
+- The Apple Watch app has more to it: turn the Digital Crown from Today (now with how the day is
+  going) to Week, with time focused each day, daily goals met, active days, your best streak and
+  the goals you focused on most, and to Goals, with every goal you have, not just today's. Tap +
+  to make a goal on the watch, from a template or your own (a name, times or time, how much a day
+  or a week).
 - To-dos from videos: add saved reels, videos or screenshots of a post (or paste its caption), and
   each video becomes a to-do as long as the video, with the post's link on it. Durations written
   on a slide are read too. Speech and text recognition and Apple's on-device model do the work
@@ -20,8 +60,28 @@ All notable changes to Momentum are recorded here. The format follows
   hue (spectrum, analogous, complementary, triadic or monochrome) and how light and crisp it
   all is, with a live preview in light and dark. Make one from New in the palette settings, or
   customize a built-in palette; yours sync with your other settings.
+- With sync on, the iPhone catches up with your other devices in the background now and then
+  (when Background App Refresh is on), so its widgets and your watch face show what you did on
+  your Mac without the app being opened.
 
 ### Changed
+- A cleaner, more structured look, after Cloudflare's dashboard: panes are solid under a crisp
+  border, each section of a goal's page, Insights and Awards sits in a panel with its title on a
+  strip above it, and buttons have rounded corners. Your palette, goal colors and black dark mode
+  are unchanged.
+- A calmer, minimal look on the Mac and iPhone: flat panes on a plain ground tinted by your
+  palette, with color kept for each goal's ring and the one main action. No more glass, glows,
+  gradients or drifting aurora on content. Today shows your goals right after the timer and the
+  plan, with the coach's tips as rows in one pane and a quiet action on each goal; goal pages show
+  their stats in one row, and the sidebar is simpler. Dark mode is pure black throughout, title
+  bar and sidebar included.
+- Momentum no longer uses the processor while it sits open: nothing on screen animates forever,
+  and a running timer ticks once a second without redrawing in between.
+- The widgets are calmer too: clocks and numbers in plain text, quieter labels and flat buttons.
+- The watch matches the calmer look: flat rings and bars, and plainer page backgrounds.
+- A new icon on the Mac, iPhone and Apple Watch: a spiral on warm paper, opening out from a fine
+  indigo thread to a bold orange head, small steps compounding into momentum. The mark in the app
+  draws the same spiral.
 - Calmer palettes: Slate (the new default), Graphite, Fjord, Sage, Forest, Sand, Clay, Espresso,
   Dusk and Rose. Ocean, Lagoon, Amber, Lavender, Mint, Cherry and Midnight are retired; if you
   used one, Momentum switches to the closest new palette.
@@ -30,8 +90,23 @@ All notable changes to Momentum are recorded here. The format follows
   accents follow the palette too. The goal editor shows the palette's colors.
 - Widgets, the Live Activity and the Apple Watch app draw in your palette too, custom ones
   included, so a goal has the same color everywhere.
+- With sync on, opening the Apple Watch app shows what you did on your Mac: the iPhone catches up
+  with the sync folder before it answers the watch, without the iPhone app being opened.
 
 ### Fixed
+- The Today widget could cut off its header with several goals due, the medium size on the Mac
+  most of all. It now shows as many goals as fit, then "+N more", and the large widget drops its
+  week grid before clipping anything.
+- On the Mac, with a focus session or a break shown in the menu bar, the app could hang for
+  seconds at launch and keep a processor core busy. The menu bar timer now ticks once a second.
+- On macOS 27, the Start button on Today's cards, and Start block on a break, drew its label
+  upside down.
+- With sync on, a tap on the Apple Watch, a Lock Screen timer button, a notification's button or
+  Siri on iPhone could take until the iPhone app was next opened to reach your Mac. The iPhone now
+  writes the change to the sync folder straight away.
+- Text in a goal's or the palette's colors could be hard to read in light mode, pale palettes
+  most of all. The accent and every color used for text now reach 4.5:1 on glass, in light
+  and dark, while rings, tiles and bars keep the palette's own colors.
 - Goals made from imported videos were always purple, and new blank goals always blue. A new goal
   now takes a color none of your other goals has, with purple and yellow last.
 - Labels on filled buttons could be hard to read in dark mode: they now switch to black wherever
