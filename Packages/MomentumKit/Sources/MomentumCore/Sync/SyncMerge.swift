@@ -80,6 +80,19 @@ public enum SyncMerge {
             pick(localDays[day], remoteDays[day], key: SyncState.journal(day), stampsA: local.sync, stampsB: remote.sync)
         }
 
+        // Groups and projects, record by record, in their own order (`sortOrder`), then by when
+        // they were made and their id, so the order is the same whichever copy merges.
+        let localGroups = Dictionary(local.groups.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let remoteGroups = Dictionary(remote.groups.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        merged.groups = Set(localGroups.keys).union(remoteGroups.keys).compactMap { id in
+            pick(localGroups[id], remoteGroups[id], key: SyncState.group(id), stampsA: local.sync, stampsB: remote.sync)
+        }.sorted { ($0.sortOrder, $0.createdAt, $0.id.uuidString) < ($1.sortOrder, $1.createdAt, $1.id.uuidString) }
+        let localProjects = Dictionary(local.projects.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let remoteProjects = Dictionary(remote.projects.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        merged.projects = Set(localProjects.keys).union(remoteProjects.keys).compactMap { id in
+            pick(localProjects[id], remoteProjects[id], key: SyncState.project(id), stampsA: local.sync, stampsB: remote.sync)
+        }.sorted { ($0.sortOrder, $0.createdAt, $0.id.uuidString) < ($1.sortOrder, $1.createdAt, $1.id.uuidString) }
+
         // Single values.
         // The session and the break each take their latest change. Plain last-writer-wins is what
         // keeps the merge associative: a copy merged in any grouping or order comes out the

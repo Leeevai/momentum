@@ -4,6 +4,9 @@ import SwiftUI
 struct Sidebar: View {
     @Environment(GoalStore.self) private var store
     @State private var showsArchive = false
+    /// Projects folded shut, their goals hidden.
+    @State private var collapsed: Set<UUID> = []
+    @State private var deletingGroup: MomentumCore.GoalGroup?
 
     var body: some View {
         @Bindable var store = store
@@ -11,28 +14,38 @@ struct Sidebar: View {
         let summary = engine.todaySummary(now: store.now)
         List(selection: $store.route) {
             Section {
-                Label("Today", systemImage: "sun.max.fill")
+                Label("Today", systemImage: "sun.max")
                     .badge(summary.total - summary.done)
                     .tag(Route.today)
-                Label("Journal", systemImage: "book.closed.fill")
+                Label("Journal", systemImage: "book.closed")
                     .tag(Route.journal)
                 Label("Insights", systemImage: "chart.bar.xaxis")
                     .tag(Route.insights)
-                Label("Awards", systemImage: "trophy.fill")
-                    .badge(earnedCount)
+                Label("Awards", systemImage: "trophy")
                     .tag(Route.awards)
             }
 
-            ForEach(groups, id: \.name) { group in
-                Section(group.name) {
-                    ForEach(group.goals) { goal in
-                        SidebarGoalRow(goal: goal)
-                            .tag(Route.goal(goal.id))
-                            .contextMenu { GoalContextMenu(goal: goal) }
+            ForEach(sections) { section in
+                Section {
+                    ForEach(section.projects) { project in
+                        DisclosureGroup(isExpanded: expanded(project.id)) {
+                            ForEach(goals(in: project)) { goal in
+                                goalRow(goal)
+                            }
+                        } label: {
+                            ProjectRow(project: project)
+                                .tag(Route.project(project.id))
+                                .contextMenu { projectMenu(project) }
+                        }
+                    }
+                    ForEach(section.goals) { goal in
+                        goalRow(goal)
                     }
                     .onMove { source, destination in
-                        store.reorder(group.goals, from: source, to: destination)
+                        store.reorder(section.goals, from: source, to: destination)
                     }
+                } header: {
+                    sectionHeader(section)
                 }
             }
 
@@ -59,27 +72,96 @@ struct Sidebar: View {
             }
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.85), value: store.data.session?.goalID)
+        .confirmationDialog("Delete \(deletingGroup?.name ?? "group")?",
+                            isPresented: Binding(get: { deletingGroup != nil }, set: { if !$0 { deletingGroup = nil } }),
+                            titleVisibility: .visible, presenting: deletingGroup) { group in
+            Button("Delete Group", role: .destructive) { store.deleteGroup(group) }
+        } message: { _ in
+            Text("Its goals and projects stay, in no group.")
+        }
     }
 
-    private var earnedCount: Int {
-        store.data.achievements.keys.filter { Achievement.with(id: $0) != nil }.count
-    }
-
-    private struct GoalGroup {
-        var name: String
+    /// One section of the sidebar: a group, or the goals and projects in none.
+    private struct SidebarSection: Identifiable {
+        var id: String
+        var group: MomentumCore.GoalGroup?
+        var title: String
+        var projects: [Project]
+        /// Goals straight in the group, in no project.
         var goals: [Goal]
     }
 
-    /// Active goals grouped by category, in the order their first goal appears.
-    private var groups: [GoalGroup] {
-        var order: [String] = []
-        var byName: [String: [Goal]] = [:]
-        for goal in filter(store.engine.activeGoals) {
-            let name = goal.category.isEmpty ? "Goals" : goal.category
-            if byName[name] == nil { order.append(name) }
-            byName[name, default: []].append(goal)
+    /// The groups in their order, each with its projects and then its goals in no project; then
+    /// whatever is in no group. Archived projects and goals stay out; a search keeps a project
+    /// whose name or goals match.
+    private var sections: [SidebarSection] {
+        let data = store.data
+        let active = filter(store.engine.activeGoals)
+        let searching = !store.searchText.trimmingCharacters(in: .whitespaces).isEmpty
+        func projects(in groupID: UUID?) -> [Project] {
+            data.projects(inGroup: groupID).filter { project in
+                !project.isArchived && (!searching || project.name.localizedCaseInsensitiveContains(store.searchText)
+                    || active.contains { $0.projectID == project.id })
+            }
         }
-        return order.map { GoalGroup(name: $0, goals: byName[$0] ?? []) }
+        func loose(in groupID: UUID?) -> [Goal] {
+            active.filter { data.project(of: $0) == nil && data.groupID(of: $0) == groupID }
+        }
+        var result = data.allGroups().map { group in
+            SidebarSection(id: group.id.uuidString, group: group, title: group.name,
+                           projects: projects(in: group.id), goals: loose(in: group.id))
+        }
+        if searching { result.removeAll { $0.projects.isEmpty && $0.goals.isEmpty } }
+        let ungrouped = SidebarSection(id: "none", group: nil, title: result.isEmpty ? "Goals" : "Other",
+                                       projects: projects(in: nil), goals: loose(in: nil))
+        if !ungrouped.projects.isEmpty || !ungrouped.goals.isEmpty { result.append(ungrouped) }
+        return result
+    }
+
+    private func goals(in project: Project) -> [Goal] {
+        filter(store.engine.activeGoals).filter { $0.projectID == project.id }
+    }
+
+    private func goalRow(_ goal: Goal) -> some View {
+        SidebarGoalRow(goal: goal)
+            .tag(Route.goal(goal.id))
+            .contextMenu { GoalContextMenu(goal: goal) }
+    }
+
+    private func expanded(_ id: UUID) -> Binding<Bool> {
+        Binding(get: { !collapsed.contains(id) }, set: { isOpen in
+            if isOpen { collapsed.remove(id) } else { collapsed.insert(id) }
+        })
+    }
+
+    @ViewBuilder
+    private func sectionHeader(_ section: SidebarSection) -> some View {
+        if let group = section.group {
+            Label(group.name, systemImage: group.symbol)
+                .contextMenu {
+                    Button("Edit Group…", systemImage: "pencil") { store.sheet = .group(group) }
+                    Button("New Project in Group…", systemImage: Project.defaultSymbol) { store.sheet = .project(nil, groupID: group.id) }
+                    Divider()
+                    Button("Archive Group", systemImage: "archivebox") { store.archiveGroup(group) }
+                    Button("Delete Group…", systemImage: "trash", role: .destructive) { deletingGroup = group }
+                }
+        } else {
+            Text(section.title)
+        }
+    }
+
+    @ViewBuilder
+    private func projectMenu(_ project: Project) -> some View {
+        Button("Edit Project…", systemImage: "pencil") { store.sheet = .project(project, groupID: project.groupID) }
+        Button("New Goal in Project…", systemImage: "plus") { store.newGoal(inProject: project.id) }
+        Menu("Status") {
+            ForEach(ProjectStatus.allCases) { status in
+                Button(status.title) { store.setStatus(status, of: project) }
+            }
+        }
+        Divider()
+        Button("Archive Project", systemImage: "archivebox") { store.archiveProject(project) }
+        Button("Delete Project", systemImage: "trash", role: .destructive) { store.deleteProject(project) }
     }
 
     private func filter(_ goals: [Goal]) -> [Goal] {
@@ -100,26 +182,23 @@ private struct SidebarGoalRow: View {
 
     var body: some View {
         let engine = store.engine
-        let streak = engine.streak(for: goal, now: store.now)
         HStack(spacing: 8) {
-            GoalIcon(goal: goal, size: 24)
+            GoalGlyph(goal: goal, size: 12)
+                .frame(width: 20)
             Text(goal.name)
                 .lineLimit(1)
             Spacer(minLength: 4)
             if engine.isRunning(goal) {
                 Image(systemName: "waveform")
-                    .foregroundStyle(goal.tint)
-                    .symbolEffect(.variableColor.iterative, options: .repeating)
+                    .foregroundStyle(.secondary)
+                    .help("Focusing now")
             } else if goal.isOnBreak(at: store.now) {
                 Image(systemName: "pause.circle")
                     .foregroundStyle(.secondary)
                     .help("On a break")
             }
-            if streak.current > 0 {
-                StreakBadge(count: streak.current, unit: streak.unit)
-            }
-            GoalRing(goal: goal, lineWidth: 3, showsIcon: false)
-                .frame(width: 16, height: 16)
+            GoalRing(goal: goal, lineWidth: 2.5, showsIcon: false)
+                .frame(width: 14, height: 14)
         }
     }
 }
@@ -132,14 +211,15 @@ private struct MiniFocusPlayer: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            GoalIcon(goal: goal, size: 28)
+            GoalGlyph(goal: goal, size: 14)
+                .frame(width: 20)
             VStack(alignment: .leading, spacing: 1) {
                 Text(goal.name)
-                    .font(.caption.weight(.semibold))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                     .lineLimit(1)
                 SessionClockText(session: session)
-                    .font(.system(.callout, design: .rounded, weight: .bold))
-                    .foregroundStyle(goal.tint)
+                    .font(.callout.weight(.semibold))
             }
             Spacer(minLength: 0)
             Button {
@@ -157,7 +237,7 @@ private struct MiniFocusPlayer: View {
             .buttonStyle(CircleButtonStyle(tint: goal.tint, size: 26))
             .help("Stop and save")
         }
-        .glassCard(tint: goal.tint, cornerRadius: 14, padding: 10, highlighted: true)
+        .glassCard(tint: goal.tint, padding: 10, highlighted: true)
         .contentShape(Rectangle())
         .onTapGesture { store.select(goal.id) }
     }
