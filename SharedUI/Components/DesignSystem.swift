@@ -343,15 +343,6 @@ struct Badge: View {
     }
 }
 
-/// A goal's category, as a neutral badge.
-struct CategoryPill: View {
-    let text: String
-
-    var body: some View {
-        Badge(text: text)
-    }
-}
-
 struct EmptyStateView<Actions: View>: View {
     let systemImage: String
     let title: String

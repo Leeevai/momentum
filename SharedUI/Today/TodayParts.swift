@@ -3,6 +3,24 @@ import SwiftUI
 
 /// The day at a glance: greeting, date, one line of numbers and the goals' rings. Lays out in a
 /// row when there's room and stacks on a phone.
+/// A Today section's title with how many goals it holds in a badge beside it: "Up next 3".
+struct TodaySectionTitle: View {
+    let title: String
+    let count: Int
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(title)
+                .paneTitleStyle()
+            Badge(text: "\(count)")
+                .monospacedDigit()
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title), \(count) \(count == 1 ? "goal" : "goals")")
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
 struct TodayHeader: View {
     @Environment(GoalStore.self) private var store
     let goals: [Goal]
