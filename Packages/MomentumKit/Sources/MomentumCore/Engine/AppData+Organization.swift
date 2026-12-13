@@ -8,20 +8,20 @@ extension AppData {
 
     public func project(_ id: UUID) -> Project? { projects.first { $0.id == id } }
 
-    /// Every group, in order: those stored, then one for each category that no stored group
-    /// stands for yet, in the order their first goal comes. Archived ones only when asked.
+    /// Every group, in order: those stored, and one for each category that no stored group stands
+    /// for yet, placed where its first goal comes in the goals' order. Archived ones only when asked.
     public func allGroups(includingArchived: Bool = false) -> [GoalGroup] {
-        var result = groups.filter { includingArchived || !$0.isArchived }.sorted(by: Self.ordered)
+        var result = groups.filter { includingArchived || !$0.isArchived }
         var known = Set(groups.map(\.id))
-        let next = (groups.map(\.sortOrder).max() ?? -1) + 1
-        for goal in goals {
+        for (index, goal) in goals.enumerated() {
             let category = goal.category.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !category.isEmpty else { continue }
             let id = GoalGroup.categoryGroupID(category)
-            guard known.insert(id).inserted else { continue }
-            result.append(GoalGroup(id: id, name: category, sortOrder: next + Double(result.count), createdAt: goal.createdAt))
+            // Only a goal its category places: one in a project or a stored group is there instead.
+            guard groupID(of: goal) == id, known.insert(id).inserted else { continue }
+            result.append(GoalGroup(id: id, name: category, sortOrder: Double(index), createdAt: goal.createdAt))
         }
-        return result
+        return result.sorted(by: Self.ordered)
     }
 
     /// A group by id: a stored one, or the one a category makes.
