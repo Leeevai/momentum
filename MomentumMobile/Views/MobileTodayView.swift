@@ -66,6 +66,9 @@ struct MobileTodayView: View {
                         Button { store.sheet = .importTodos(link: nil) } label: {
                             Label("To-dos from Videos", systemImage: "play.rectangle.on.rectangle")
                         }
+                        Divider()
+                        Button { store.sheet = .project(nil, groupID: nil) } label: { Label("New Project", systemImage: Project.defaultSymbol) }
+                        Button { store.sheet = .group(nil) } label: { Label("New Group", systemImage: GoalGroup.defaultSymbol) }
                     } label: {
                         Label("New Goal", systemImage: "plus")
                     } primaryAction: {
