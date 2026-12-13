@@ -119,6 +119,9 @@ struct MobileRoot: View {
         case .journal: tab = .journal
         case .insights: tab = .insights
         case .awards: tab = .awards
+        case .project:
+            // Projects open from Settings › Goals on iPhone.
+            tab = .today
         case .today:
             tab = .today
             if !todayPath.isEmpty { todayPath = [] }
@@ -169,6 +172,8 @@ struct MobileSheet: View {
                 ReflectSheet(day: day)
             case .review:
                 WeekReviewSheet()
+            case .group, .project:
+                OrganizationSheet(route: route)
             }
         }
         .presentationDragIndicator(.visible)

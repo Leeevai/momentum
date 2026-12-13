@@ -13,6 +13,7 @@ enum Route: Hashable {
     case insights
     case awards
     case goal(UUID)
+    case project(UUID)
 }
 
 enum SheetRoute: Identifiable {
@@ -30,6 +31,10 @@ enum SheetRoute: Identifiable {
     case reflect(DayID)
     /// The last seven days, looked back on.
     case review
+    /// A group to edit, or nil for a new one.
+    case group(GoalGroup?)
+    /// A project to edit, or nil for a new one in `groupID`.
+    case project(Project?, groupID: UUID?)
 
     var id: String {
         switch self {
@@ -44,6 +49,8 @@ enum SheetRoute: Identifiable {
         case .plan(let day): "plan-\(day)"
         case .reflect(let day): "reflect-\(day)"
         case .review: "review"
+        case .group(let group): "group-\(group?.id.uuidString ?? "new")"
+        case .project(let project, let group): "project-\(project?.id.uuidString ?? "new-\(group?.uuidString ?? "")")"
         }
     }
 }
@@ -92,6 +99,8 @@ final class GoalStore {
     private(set) var now = Date()
     var route: Route? = .today
     var sheet: SheetRoute?
+    /// A project the next new goal goes into, when it was started from that project's page.
+    var newGoalProjectID: UUID?
     var celebration: Celebration?
     var toast: Toast?
     /// The user's latest change, for haptics.
@@ -324,6 +333,7 @@ final class GoalStore {
         effects.dataDidChange(from: previousData, to: newData, engine: engine, fromAnotherDevice: fromAnotherDevice)
         if userInitiated { celebrateNewCompletions(from: previousData, to: newData) }
         if case .goal(let id) = route, newData.goal(id) == nil { route = .today }
+        if case .project(let id) = route, newData.project(id) == nil { route = .today }
         sync?.localDataDidChange()
         GoalSpotlight.update(from: newData)
         onChange?(engine)
