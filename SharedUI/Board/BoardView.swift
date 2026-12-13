@@ -241,6 +241,7 @@ private struct BoardLaneView: View {
             } label: {
                 Label("Color", systemImage: "paintpalette")
             }
+            .pickerStyle(.menu)
             let index = columns.firstIndex { $0.id == column.id } ?? 0
             Button("Move Left", systemImage: "arrow.left") { store.moveColumn(column.id, by: -1) }
                 .disabled(index == 0)
