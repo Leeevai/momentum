@@ -107,7 +107,8 @@ private struct MonthCalendar: View {
                 }
             }
             HStack(spacing: 0) {
-                ForEach(symbols, id: \.self) { symbol in
+                // By position: the initials repeat (two T's, two S's), so they can't be the identity.
+                ForEach(Array(symbols.enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
