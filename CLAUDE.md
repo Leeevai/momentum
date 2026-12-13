@@ -41,7 +41,8 @@ xcodebuild -project Momentum.xcodeproj -scheme MomentumMobile -destination 'gene
 Local-only scripts, run only on the owner's request: `scripts/install.sh` (Release build into
 /Applications), `scripts/keep-installed.sh` (keeps the iPhone and watch apps signed by a free team
 from running out: re-signs and reinstalls them every few days from a LaunchAgent),
-`scripts/screenshots/render.sh` (docs/images from demo data), `scripts/app-store-screenshots.sh`
+`scripts/install-mcp.sh` (builds the Momentum MCP server, `Packages/MomentumKit/Sources/MomentumMCP`,
+and registers it with Claude Code), `scripts/screenshots/render.sh` (docs/images from demo data), `scripts/app-store-screenshots.sh`
 and `scripts/archive.sh`.
 
 **The guard.** `.claude/settings.json` runs `.claude/hooks/guard_bash.py` before every shell

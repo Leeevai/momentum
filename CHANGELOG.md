@@ -7,6 +7,10 @@ All notable changes to Momentum are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- Tell Claude to add and log things in Momentum: an MCP server on your Mac lets Claude list your
+  goals and today's progress, add or change goals, log progress, and check off milestones. It
+  works through the sync folder, so changes reach every device. Set it up with
+  `scripts/install-mcp.sh`.
 - Choose the app icon in Settings: Paper, Midnight (the spiral on black, to go with dark mode),
   Mono or Ink. On iPhone each has its own dark and tinted look for the Home Screen; on the Mac
   it's the Dock icon while Momentum is open.

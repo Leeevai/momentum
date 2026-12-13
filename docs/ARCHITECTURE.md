@@ -246,6 +246,22 @@ and no sync service has a conflict to resolve.
   merged (unless this device has no data yet). A device that comes back after more than 180 days
   away can still bring back records deleted elsewhere in the meantime.
 
+## Claude (the MCP server)
+
+`Packages/MomentumKit` builds `momentum-mcp`, an MCP server, so Claude can read and change the
+data: "add a goal to read 20 pages a day", "log 30 minutes on Git Course". `MomentumTools` holds
+the tools (list goals, today, add or edit a goal, log progress, milestones, links), `MCPServer`
+speaks JSON-RPC over stdio, with no dependencies, and `scripts/install-mcp.sh` builds it and
+registers it with Claude Code.
+
+It works through the sync folder, as one more device (`SyncFolderStorage`): it merges every
+device's copy as the apps do, makes the change stamped by `SyncStamper`, and writes its own
+`<device id>.momentum-sync`, which the apps merge like any other device's. macOS keeps the sandboxed
+Mac app's container from other programs, so it can't edit `data.json` there; through the folder, a
+change also reaches the iPhone and the watch with the Mac app closed. It refuses to write when a
+device uses a newer data format, or when the folder has no copy to start from. `FileStorage` works
+on a data file directly instead (`--data`), as the widgets do, for the tests and unsandboxed builds.
+
 ## The Apple Watch
 
 The watch app (`MomentumWatch/`) holds no data of its own. The iPhone works out a
