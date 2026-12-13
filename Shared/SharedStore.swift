@@ -19,6 +19,10 @@ enum SharedStore {
         fileStore.load()
     }
 
+    /// One engine per version of the data, shared by everything in this process: the widget
+    /// extension is asked for every widget's timeline at once.
+    static let engines = EngineCache(store: fileStore)
+
     /// Applies a change to the latest data on disk, saves it, and refreshes every widget.
     @discardableResult
     static func update(_ change: (inout AppData) -> Void) -> AppData {

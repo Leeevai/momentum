@@ -48,29 +48,31 @@ struct MomentumEntry: TimelineEntry {
 }
 
 enum WidgetTimeline {
-    /// Sample data for the gallery, until the user has goals of their own.
-    static func data(preview: Bool) -> AppData {
-        let stored = SharedStore.load()
-        let data = preview && stored.goals.isEmpty ? .demo() : stored
-        // Widget text sits on the aurora itself, without the apps' glass panes.
-        ActivePalette.textSurface = .aurora
-        ActivePalette.current = data.preferences.activePalette
-        return data
-    }
-
     static func entry(preview: Bool, goalID: UUID? = nil) -> MomentumEntry {
-        MomentumEntry(date: .now, engine: ProgressEngine(data: data(preview: preview)), goalID: goalID)
+        let engine = SharedStore.engines.engine()
+        // The gallery shows sample data until there are goals of one's own.
+        let shown = preview && engine.data.goals.isEmpty ? ProgressEngine(data: .demo()) : engine
+        usePalette(of: shown.data)
+        return MomentumEntry(date: .now, engine: shown, goalID: goalID)
     }
 
-    /// Entries at the moments rings need to move; see `WidgetSchedule`.
+    /// Entries at the moments rings need to move; see `WidgetSchedule`. Every widget's timeline
+    /// shares one engine, and the Focus filter is read once rather than for each entry.
     static func timeline(goalID: UUID? = nil, now: Date = .now) -> Timeline<MomentumEntry> {
-        let engine = ProgressEngine(data: SharedStore.load())
-        ActivePalette.textSurface = .aurora
-        ActivePalette.current = engine.data.preferences.activePalette
+        let engine = SharedStore.engines.engine()
+        usePalette(of: engine.data)
+        let filter = SharedStore.loadFocusFilter()
         let entries = WidgetSchedule.entryDates(for: engine.data, now: now).map {
-            MomentumEntry(date: $0, engine: engine, goalID: goalID)
+            MomentumEntry(date: $0, engine: engine, goalID: goalID, focusFilter: filter)
         }
         return Timeline(entries: entries, policy: .atEnd)
+    }
+
+    /// Widget text sits on the aurora itself, without the apps' glass panes, in the palette
+    /// chosen in the app.
+    private static func usePalette(of data: AppData) {
+        ActivePalette.textSurface = .aurora
+        ActivePalette.current = data.preferences.activePalette
     }
 }
 
