@@ -117,6 +117,21 @@ public enum GoalColor: String, Codable, CaseIterable, Identifiable, Sendable {
     case blue, indigo, purple, pink, red, orange, yellow, green, mint, teal, cyan, brown, gray
 
     public var id: String { rawValue }
+
+    /// The order new goals take colors in: the calmest and most distinct first, purple and
+    /// yellow, the loudest, last.
+    public static let suggestionOrder: [GoalColor] = [.blue, .teal, .green, .orange, .indigo, .pink, .mint, .red, .cyan, .brown,
+                                                      .purple, .yellow, .gray]
+
+    /// A color for a new goal: the first in `suggestionOrder` that none of the active `goals`
+    /// has, or, with every color taken, the one used least.
+    public static func suggested(besides goals: [Goal]) -> GoalColor {
+        var uses: [GoalColor: Int] = [:]
+        for goal in goals where !goal.isArchived {
+            uses[goal.color, default: 0] += 1
+        }
+        return suggestionOrder.min { uses[$0, default: 0] < uses[$1, default: 0] } ?? .blue
+    }
 }
 
 /// A web page, app deep link, or local file attached to a goal.
@@ -285,6 +300,11 @@ public struct Goal: Codable, Identifiable, Hashable, Sendable {
     public var breaks: [DateInterval]
     /// A run of days to keep the goal going, if one was started.
     public var challenge: Challenge?
+    /// The group it's in directly. A goal in a project is in the project's group, and one with
+    /// neither is in its category's group (see `AppData.groupID(of:)`).
+    public var groupID: UUID?
+    /// The project it serves, if any.
+    public var projectID: UUID?
     public var createdAt: Date
     public var archivedAt: Date?
 
@@ -313,7 +333,9 @@ public struct Goal: Codable, Identifiable, Hashable, Sendable {
         breaks: [DateInterval] = [],
         challenge: Challenge? = nil,
         createdAt: Date = .now,
-        archivedAt: Date? = nil
+        archivedAt: Date? = nil,
+        groupID: UUID? = nil,
+        projectID: UUID? = nil
     ) {
         self.id = id
         self.name = name
@@ -340,6 +362,8 @@ public struct Goal: Codable, Identifiable, Hashable, Sendable {
         self.challenge = challenge
         self.createdAt = createdAt
         self.archivedAt = archivedAt
+        self.groupID = groupID
+        self.projectID = projectID
     }
 
     public var isArchived: Bool { archivedAt != nil }
@@ -365,6 +389,8 @@ public struct Goal: Codable, Identifiable, Hashable, Sendable {
         reminder = other.reminder
         stackAfter = other.stackAfter == id ? nil : other.stackAfter
         challenge = other.challenge
+        groupID = other.groupID
+        projectID = other.projectID
     }
 
     /// The period progress is measured over; milestone goals are always overall.
@@ -389,9 +415,16 @@ public struct Goal: Codable, Identifiable, Hashable, Sendable {
         books.filter { $0.status == .reading }.max { ($0.startedAt ?? $0.addedAt) < ($1.startedAt ?? $1.addedAt) }
     }
 
+    /// An amount goal counted in pages ("20 pages a day"), which can keep the place in the book
+    /// being read: its books' bookmarks move as pages are logged.
+    public var tracksPages: Bool {
+        kind == .amount && ["page", "pages", "pg", "pgs"].contains(unit.trimmingCharacters(in: .whitespaces).lowercased())
+    }
+
     private enum CodingKeys: String, CodingKey {
         case id, name, icon, symbol, color, category, details, kind, unit, period, target, streakMinimum, weekdays, deadline
         case quickAddStep, focusMinutes, links, milestones, books, reminder, stackAfter, breaks, challenge, createdAt, archivedAt
+        case groupID, projectID
     }
 
     /// Written out by hand only so the weekdays come out sorted: a set's order differs from one
@@ -423,6 +456,8 @@ public struct Goal: Codable, Identifiable, Hashable, Sendable {
         try c.encodeIfPresent(challenge, forKey: .challenge)
         try c.encode(createdAt, forKey: .createdAt)
         try c.encodeIfPresent(archivedAt, forKey: .archivedAt)
+        try c.encodeIfPresent(groupID, forKey: .groupID)
+        try c.encodeIfPresent(projectID, forKey: .projectID)
     }
 
     public init(from decoder: Decoder) throws {
@@ -457,5 +492,8 @@ public struct Goal: Codable, Identifiable, Hashable, Sendable {
         challenge = (try? c.decodeIfPresent(Challenge.self, forKey: .challenge)) ?? nil
         createdAt = try c.decode(.createdAt, default: .now)
         archivedAt = try c.decodeIfPresent(Date.self, forKey: .archivedAt)
+        // An id that isn't one is no group or project, not a goal that fails to load.
+        groupID = (try? c.decodeIfPresent(UUID.self, forKey: .groupID)) ?? nil
+        projectID = (try? c.decodeIfPresent(UUID.self, forKey: .projectID)) ?? nil
     }
 }
