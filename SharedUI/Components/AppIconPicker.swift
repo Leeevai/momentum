@@ -69,6 +69,8 @@ struct AppIconPicker: View {
     var columns = 4
     @State private var selection = AppIconChoice.current
     @State private var error: String?
+    /// Counts the choices made, so only the latest one's answer moves the selection.
+    @State private var requests = 0
 
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: columns), spacing: 14) {
@@ -93,13 +95,16 @@ struct AppIconPicker: View {
 
     private func choose(_ choice: AppIconChoice) {
         guard choice != selection else { return }
-        let previous = selection
         selection = choice
+        requests += 1
+        let request = requests
         Task {
             do {
                 try await choice.choose()
             } catch {
-                selection = previous
+                // A choice made since has the last word; otherwise show the icon there really is.
+                guard request == requests else { return }
+                selection = AppIconChoice.current
                 self.error = error.localizedDescription
             }
         }
