@@ -27,6 +27,7 @@ extension AppData {
         entries.removeAll { $0.goalID == id }
         if session?.goalID == id { session = nil }
         if rest?.goalID == id { rest = nil }
+        boardCards.removeAll { $0.id == id }
     }
 
     /// Whether `sourceID`'s history can move into `targetID`: two different goals that count the

@@ -51,6 +51,7 @@ public final class MomentumTools: Sendable {
         case "add_link": return try addLink(args)
         default:
             if let text = try callOrganization(name, args) { return text }
+            if let text = try callWorkspace(name, args) { return text }
             throw ToolError("There's no tool named \(name).")
         }
     }

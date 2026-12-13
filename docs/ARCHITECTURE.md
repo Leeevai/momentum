@@ -70,6 +70,22 @@ sits in a group. A goal is in a project (and so in its group), or straight in a 
 - **Order lives in the records** (`sortOrder`), so a reorder is a change to the records it moved,
   and syncs like any other.
 
+### Notes and the board
+
+`AppData.notes` are free text, on their own or in a group or project (a note in a project is in the
+project's group, `AppData.groupID(of: Note)`). The board shows goals, projects and notes in
+columns, as a GitHub project does:
+
+- **Columns** (`AppData.boardColumns`) are the person's own. A file with none shows To do, Doing and
+  Done (`BoardColumn.defaults`), which have fixed ids: the first column edit stores them, and two
+  devices doing so agree. Stamps compare the columns as shown, so storing the defaults stamps only
+  the column that changed.
+- **Cards** (`AppData.boardCards`) record where an item sits, by the item's id, apart from the item.
+  A move on one device and an edit of the goal on another touch different records, so both stand.
+  An item with no card, or a card in a column that's gone, is in "No status".
+- **Order** is a card's `sortOrder`: a move takes the midpoint between its new neighbors, so it
+  changes one record, and numbers the column afresh only when no room is left between them.
+
 ## Progress is derived, not stored
 
 The file stores facts: log entries (with a date, an amount in base units, an optional note, book
@@ -259,7 +275,7 @@ and no sync service has a conflict to resolve.
 `Packages/MomentumKit` builds `momentum-mcp`, an MCP server, so Claude can read and change the
 data: "add a goal to read 20 pages a day", "log 30 minutes on Git Course". `MomentumTools` holds
 the tools (list goals, today, add or edit a goal, log progress, milestones, links; groups and
-projects, and moving goals between them), `MCPServer`
+projects, and moving goals between them; notes, the board's columns, and moving cards), `MCPServer`
 speaks JSON-RPC over stdio, with no dependencies, and `scripts/install-mcp.sh` builds it and
 registers it with Claude Code.
 
@@ -324,7 +340,10 @@ Measured on five years of heavy use (29,000 entries): building the engine takes 
 (day keys come from time zone arithmetic in `DayMath`, not `Calendar`); streak history is
 memoized across engines under a fingerprint of everything it depends on; undo patches and sync
 stamps diff only the stretch of entries that changed; a save doesn't decode a file whose date
-hasn't moved since this process wrote it; achievements are measured off the main thread.
+hasn't moved since this process wrote it; reads that arrive together decode a version of the file
+once, and `EngineCache` gives everyone in a process one engine per version (the widget extension
+is asked for every widget's timeline at once, and iOS stops it at about 30 MB); achievements are
+measured off the main thread.
 
 ## Signing
 
