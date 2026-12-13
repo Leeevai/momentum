@@ -293,7 +293,10 @@ public final class MomentumTools: Sendable {
         } else {
             let matches = goal.milestones.filter { $0.title.localizedCaseInsensitiveContains(query) }
             let exact = matches.filter { $0.title.localizedCaseInsensitiveCompare(query) == .orderedSame }
-            let candidates = exact.isEmpty ? matches.filter { $0.isDone == undo } : exact
+            // Several matches: the ones still to change. One match is it, done or not, so asking
+            // twice says it's already done rather than that nothing matches.
+            let open = matches.filter { $0.isDone == undo }
+            let candidates = !exact.isEmpty ? exact : (matches.count == 1 ? matches : open)
             guard candidates.count == 1, let only = candidates.first else {
                 let list = goal.milestones.map { "“\($0.title)”" }.joined(separator: ", ")
                 throw ToolError(candidates.isEmpty
