@@ -49,6 +49,7 @@ struct ManageGoalsView: View {
                         }
                         .swipeActions {
                             Button("Delete", systemImage: "trash", role: .destructive) { deleting = goal }
+                                .tint(.red)
                         }
                     }
                 } header: {
