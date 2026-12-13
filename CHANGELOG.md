@@ -98,6 +98,8 @@ All notable changes to Momentum are recorded here. The format follows
   with the sync folder before it answers the watch, without the iPhone app being opened.
 
 ### Fixed
+- A books goal close to its deadline gives its pace per day or week, like "1 book a day", instead of
+  a month ("28.4 books a month").
 - The Today widget could cut off its header with several goals due, the medium size on the Mac
   most of all. It now shows as many goals as fit, then "+N more", and the large widget drops its
   week grid before clipping anything.
