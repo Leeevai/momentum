@@ -7,6 +7,9 @@ All notable changes to Momentum are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- Notes: a notepad for ideas, decisions and plans, kept on their own or in a group or project.
+  Search them, pin the ones you need, and write with nothing in the way; they save as you type.
+  Notes are in the Mac sidebar (New Note is ⌥⌘N), a tab on iPhone, and on each project's page.
 - A board: your goals, projects and notes in columns that scroll sideways, as on a GitHub
   project. Drag cards between and within columns; add, rename, recolor, reorder or remove
   columns; filter by kind and group. In the Mac sidebar, and a tab on iPhone.
@@ -67,6 +70,7 @@ All notable changes to Momentum are recorded here. The format follows
   your Mac without the app being opened.
 
 ### Changed
+- On iPhone, Awards are inside Insights (the trophy at the top), so the tab bar keeps to five.
 - A cleaner, more structured look, after Cloudflare's dashboard: panes are solid under a crisp
   border, each section of a goal's page, Insights and Awards sits in a panel with its title on a
   strip above it, and buttons have rounded corners. Your palette, goal colors and black dark mode
