@@ -258,7 +258,8 @@ and no sync service has a conflict to resolve.
 
 `Packages/MomentumKit` builds `momentum-mcp`, an MCP server, so Claude can read and change the
 data: "add a goal to read 20 pages a day", "log 30 minutes on Git Course". `MomentumTools` holds
-the tools (list goals, today, add or edit a goal, log progress, milestones, links), `MCPServer`
+the tools (list goals, today, add or edit a goal, log progress, milestones, links; groups and
+projects, and moving goals between them), `MCPServer`
 speaks JSON-RPC over stdio, with no dependencies, and `scripts/install-mcp.sh` builds it and
 registers it with Claude Code.
 
