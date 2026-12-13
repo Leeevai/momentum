@@ -10,14 +10,6 @@ struct LinksSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("Links", systemImage: "link", trailing: AnyView(
-                Button {
-                    store.sheet = .link(goalID: goal.id, link: nil)
-                } label: {
-                    Label("Add link", systemImage: "plus")
-                }
-                .secondaryActionStyle(goal.tint, compact: true)
-            ))
             if goal.links.isEmpty {
                 Text("Attach what you need to get started: a doc, a repo, a course, a playlist, or a local project folder. Mark a link with \(Image(systemName: "bolt.fill")) to open it whenever a focus session starts. You can also drop links and files here.")
                     .font(.callout)
@@ -30,7 +22,14 @@ struct LinksSection: View {
                 }
             }
         }
-        .glassCard(tint: goal.tint, highlighted: isTargeted)
+        .panel("Links", trailing: AnyView(
+            Button {
+                store.sheet = .link(goalID: goal.id, link: nil)
+            } label: {
+                Label("Add link", systemImage: "plus")
+            }
+            .secondaryActionStyle(goal.tint, compact: true)
+        ), tint: goal.tint, highlighted: isTargeted)
         .onDrop(of: [.url, .fileURL], isTargeted: $isTargeted) { providers in
             handleDrop(providers)
         }

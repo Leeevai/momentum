@@ -54,11 +54,27 @@ app group container, `~/Library/Group Containers/<team>.<prefix>.momentum/Moment
 - **Nothing is ever silently lost.** An unreadable file is copied aside before Momentum starts
   fresh, and an import keeps the previous file as a backup.
 
+### Groups and projects
+
+`AppData.groups` and `AppData.projects` organize the goals. A **group** is an area (Work,
+Health); a **project** is a finish line made of goals, with a status, dates, links and notes, and
+sits in a group. A goal is in a project (and so in its group), or straight in a group, or in none
+(`AppData.groupID(of:)`).
+
+- **Categories are groups.** A goal with a category and no group belongs to its category's group,
+  whose id is a name-based UUID (`GoalGroup.categoryGroupID`). Every device derives the same one,
+  so nothing is written to adopt categories; editing such a group stores it under that id.
+- **The category follows the group.** Putting a goal in a group, or renaming the group, sets the
+  goal's category to the group's name, so the Focus filter and older versions of the app, which
+  only know categories, still group it the same.
+- **Order lives in the records** (`sortOrder`), so a reorder is a change to the records it moved,
+  and syncs like any other.
+
 ## Progress is derived, not stored
 
-The file stores facts: log entries (with a date, an amount in base units, an optional note and
-book), milestone and book completion dates, and breaks. Everything shown is computed from those
-facts by `ProgressEngine`:
+The file stores facts: log entries (with a date, an amount in base units, an optional note, book
+and duration), milestone and book completion dates, and breaks. Everything shown is computed from
+those facts by `ProgressEngine`:
 
 - **Periods.** A goal's target applies per day, week, month, year, or overall. The engine finds the
   calendar period containing a date and sums the entries in it.
@@ -70,6 +86,13 @@ facts by `ProgressEngine`:
   milestones count consecutive days with any activity.
 - **Pace.** For yearly, monthly and overall goals, the engine compares the recent rate (14 days,
   or 90 days of finished books) with what the deadline needs, and projects a finish date.
+
+What a goal follows is worked out, never stored (`Goal.follows`, `Model/Following.swift`): a book
+on a books goal or one counted in pages, a course on one counted in lessons, a series on one counted
+in episodes, a video on a time goal. The item is a `Book` record whose `currentPage` and
+`totalPages` hold the position and length in the goal's unit (seconds, for a video). Logging an
+amount moves it (`AppData.logReading`), and setting a position logs the difference
+(`AppData.setPage`); timer sessions leave it alone.
 
 The engine indexes entries by goal and day when it is built, so the many per-render queries are
 dictionary lookups. The app rebuilds it only when data changes; live counters redraw themselves
@@ -105,8 +128,13 @@ black, whichever reads on its goal's color (`WidgetFilledLabel`).
 
 ## The look
 
-The design follows [glasscn](https://glasscn.app): frosted panes with a lit rim over a drifting
-aurora, in one of its palettes.
+The look follows Cloudflare's dashboard, measured from its open-source design system,
+[Kumo](https://github.com/cloudflare/kumo): solid panes under a crisp border on a plain ground,
+sections in panels with their title on a raised strip, and rounded-rectangle controls. It is drawn
+in one of the palettes, which follow the themes of [glasscn](https://glasscn.app). Color is kept
+for each goal's ring, bar and glyph and for the one main action in a place; headings, metadata and
+secondary controls are neutral. Content has no glass, glow, gradient or drop shadow, and no
+decorative motion.
 
 - **Palettes** live in the core because the choice is a synced preference that the widgets read
   from the data file. Every palette comes from a `PaletteRecipe`: an accent, a background tint,
@@ -130,15 +158,40 @@ aurora, in one of its palettes.
   `.focus`, `.award`, `.rest`, `.swatch(_:)`) use the active palette's colors, made once per
   palette (`PaletteColors`). Each is a dynamic color named after its palette, so a view redrawn in
   a new palette gets a new color. Errors and warnings keep the system's red and orange.
+- **Text in palette colors.** The accent is generated to read as text on a pane (4.5:1 against
+  `TextSurface.glass`, measured over the aurora's strongest blob, darker than any ground the apps
+  now draw), since the system draws it as text too. `goal.tint`, `GoalColor.color` and the named roles are a shade of the swatch that does the
+  same (`OKLCH.readable`): deeper in light mode, lighter in dark. Widgets have no panes, so their
+  timeline sets `ActivePalette.textSurface` to the bare aurora. Rings, bars, tiles and glyphs draw
+  the swatch itself (`palette.color(_:)`, `GoalColor.swatch`), so a palette's look holds.
 - **Labels on fills.** A prominent button's label is white or black, whichever contrasts more with
   its fill (`Color.foreground(in:)`), so in dark mode, where swatches are light, labels are black.
   Icon tiles, medals and kept days keep white symbols on a deep shade of their color
   (`GoalColor.tile`), which holds white at 4.5:1.
-- **Glass.** `GlassTokens` holds glasscn's numbers (pane fills, rim, highlight, sheen, shadow,
-  radii, press squash and easing) for light and dark. `GlassCard` uses Liquid Glass tinted with
-  them on macOS 26 and iOS 26, and a frosted material with the fill, sheen, rim and shadow before.
-- **The aurora** (`Shared/Aurora.swift`) is three radial-gradient blobs moved by transforms, so the
-  drift is cheap; it stands still with Reduce Motion, in Low Power Mode, in widgets and in swatches.
+- **Panes and controls.** `GlassTokens` holds the numbers for light and dark, after Kumo's: a
+  pane's solid fill (white, or a near-black step off pure black), its 1-point border, the raised
+  strip a panel's title sits on, the hairline between rows, the neutral fill of tracks and hovered
+  controls, radii (10 for panes, 8 for controls), the press squash and a short ease-out.
+  `glassCard` draws a pane (a running timer's pane takes a border in its tint); `panel(_:trailing:)`
+  draws a section as Kumo's layer card does, its title and an optional control on the raised strip
+  over the content in a pane of its own; `floatingPane` draws one that floats over content, with
+  the system's material and a soft shadow; and `paneTitleStyle()` a pane's or section's title. A
+  prominent button (`primaryActionStyle`) is a flat fill of its tint with rounded corners, for the
+  one main action in a place; a secondary one is a pane under a border with its label in the tint,
+  and icon buttons (`CircleButtonStyle`) are rounded squares drawn the same two ways. `Badge` is a
+  small pill for a status or a kind: neutral, or a soft wash of a color. Where many goals sit side
+  by side (Today's cards, the menu bar), `GoalPrimaryButton(prominent: false)` keeps each goal's
+  action quiet. The names come from the frosted look the app started with.
+- **Liquid Glass** is left to the system's own chrome (toolbars, the tab bar, the sidebar) and the
+  Mac's floating quick panel; content panes and buttons are flat on every system.
+- **The ground** (`Aurora` in `Shared/Aurora.swift`, named for the drifting aurora it replaced) is
+  the palette's base color, flat, in light mode; a goal's screen mixes in a breath of the goal's
+  color. In dark mode it is pure black, AMOLED style. Widgets and palette swatches draw it too.
+- **Dark mode is black throughout.** Roots that don't draw `Aurora` (the Mac sidebar, sheets,
+  Settings, the menu bar panel, iPhone sheets) take `darkGround()`, which lays black behind them
+  and drops lists' and forms' own grey, so rows and fields sit as subtle fills. On the Mac,
+  `darkWindowChrome()` makes the title bar and toolbar transparent over the black, with no line.
+  Light mode is untouched by both.
 - **Widgets drawn in one tint** (the faded desktop, tinted Home Screens) collapse each element to a
   single silhouette, so anything white on a fill (buttons, goal tiles) switches to a wash under its
   label there (`WidgetFilledLabel`), and photos are marked to stay photos.
@@ -166,7 +219,7 @@ only its own file there, `<device id>.momentum-sync`, so no two devices ever wri
 and no sync service has a conflict to resolve.
 
 - **Every save is stamped.** `FileStore.transform` runs `SyncStamper`, which records in
-  `AppData.sync` when each goal, entry and journal day last changed, and leaves a tombstone for
+  `AppData.sync` when each goal, entry, journal day, group and project last changed, and leaves a tombstone for
   anything deleted. Entries that were only ever added need no stamp.
 - **Merging is record by record.** `SyncMerge.merge` takes the latest change to each record,
   keeps deletions unless the record changed again afterwards, unions the entries, and keeps each
@@ -187,25 +240,59 @@ and no sync service has a conflict to resolve.
   started in, so two devices stopping the same session log it once, wherever they are.
 - **When.** A device writes its file a moment after each change, and merges others' files when
   the folder changes, every minute, when the app comes forward, and before a Lock Screen or
-  widget button acts.
+  widget button acts. On iPhone, a change the app makes in the background (a tap on the watch, a
+  Lock Screen timer button, a notification's button, Siri) is written at once
+  (`FolderSync.publish`), since the app may be suspended before the store's own write; buttons
+  that run in the widget extension still wait for the app. Merging outside the store
+  (`FolderSync.catchUpFromFolder`) reads only the files saved since it last looked
+  (`SyncFolder.look`), so it costs a look at the folder when nothing changed. A file iCloud hasn't
+  downloaded yet is asked for and read on a later look, rather than waited for. While a folder is
+  chosen, the iPhone also asks for background app refresh (`BackgroundSync`): each refresh merges
+  the folder and sends the watch a fresh snapshot, so the widgets and the watch face catch up
+  without the app being opened, as often as the system allows.
 - **Known limit.** Deletions are remembered for 180 days, and files not saved for 150 days aren't
   merged (unless this device has no data yet). A device that comes back after more than 180 days
   away can still bring back records deleted elsewhere in the meantime.
+
+## Claude (the MCP server)
+
+`Packages/MomentumKit` builds `momentum-mcp`, an MCP server, so Claude can read and change the
+data: "add a goal to read 20 pages a day", "log 30 minutes on Git Course". `MomentumTools` holds
+the tools (list goals, today, add or edit a goal, log progress, milestones, links; groups and
+projects, and moving goals between them), `MCPServer`
+speaks JSON-RPC over stdio, with no dependencies, and `scripts/install-mcp.sh` builds it and
+registers it with Claude Code.
+
+It works through the sync folder, as one more device (`SyncFolderStorage`): it merges every
+device's copy as the apps do, makes the change stamped by `SyncStamper`, and writes its own
+`<device id>.momentum-sync`, which the apps merge like any other device's. macOS keeps the sandboxed
+Mac app's container from other programs, so it can't edit `data.json` there; through the folder, a
+change also reaches the iPhone and the watch with the Mac app closed. It refuses to write when a
+device uses a newer data format, or when the folder has no copy to start from. `FileStorage` works
+on a data file directly instead (`--data`), as the widgets do, for the tests and unsandboxed builds.
 
 ## The Apple Watch
 
 The watch app (`MomentumWatch/`) holds no data of its own. The iPhone works out a
 `WatchSnapshot` on every change (today's goals with progress, streaks and one-tap actions, the
+other active goals for the Goals page, the last seven days for the Week page (`WatchWeek`), the
 timer and the break: a few kilobytes) and sends it as the WatchConnectivity application context.
 It sends one too when the app comes forward and when the day turns, which changes what's due
 without changing the data, and the store passes on changes it takes in while the app runs in the
 background with no window. A tap on the watch is a `WatchCommand`: an explicit action (start a goal; stop or pause *the
-session the watch showed*; log), the time it was tapped, and an id. The iPhone, woken in the
+session the watch showed*; log; add a goal, from a template or a name and a target, with an id
+made on the watch so it's added once), the time it was tapped, and an id. The iPhone, woken in the
 background if needed, applies it to the shared data file as a widget would, once per id, dated
 when it was tapped, and replies with the new snapshot. So a reply lost on the way back can be
 resent safely, a Stop that arrives late doesn't count the hours in between, and a stale Stop
 can't end a newer session. Out of the iPhone's reach, commands go by `transferUserInfo`, and new
 ones queue behind them so they arrive in the order tapped.
+
+The watch takes part in sync through the iPhone. Before answering anything from the watch, a tap
+or a request for a fresh snapshot (sent whenever the watch app comes forward), the iPhone merges
+the sync folder (`FolderSync.catchUpFromFolder`), so the watch shows what was done on the Mac
+without the iPhone app being opened, and a tap acts on the latest data. The change a tap makes is
+written to the folder at once, for the Mac to pick up.
 
 The snapshot also carries the iPhone's palette as it looks in dark mode, the watch's only
 appearance (`WatchPalette`: the accent and a swatch per goal color), so a goal has the same color
