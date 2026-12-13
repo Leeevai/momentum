@@ -59,6 +59,9 @@ public final class FileStore: Sendable {
         cache.isUnreadable(modification: modificationDate())
     }
 
+    /// How many times this store has decoded its file, for tests.
+    var decodeCount: Int { cache.decodes }
+
     /// Applies `change` to the latest data on disk and saves it.
     @discardableResult
     public func update(_ change: (inout AppData) -> Void) -> AppData {
@@ -251,12 +254,18 @@ public final class FileStore: Sendable {
     /// fine; a file that fails to decode is empty data that mustn't be saved over it.
     private func read(_ url: URL) -> (data: AppData, isReadable: Bool) {
         guard FileManager.default.fileExists(atPath: url.path) else { return (AppData(), true) }
+        // One decode per version of the file: readers that arrive together (a reload asks every
+        // widget for a timeline at once) wait for the first and share what it read, rather than
+        // each holding a decoded copy of the whole history at the same time.
+        cache.decoding.lock()
+        defer { cache.decoding.unlock() }
         let modification = modificationDate()
         if let cached = cache.data(for: modification) { return (cached, true) }
         do {
             let bytes = try Data(contentsOf: url)
             if Self.isLegacy(bytes) { keepLegacyCopy(of: url) }
             let data = try Self.decode(bytes)
+            cache.countDecode()
             cache.store(data, modification: modification)
             return (data, true)
         } catch {
@@ -293,9 +302,24 @@ public final class FileStore: Sendable {
 /// date of a version that couldn't be read.
 private final class ReadCache: @unchecked Sendable {
     private let lock = NSLock()
+    /// Held from the cache check through a decode, so one version of the file is decoded once.
+    let decoding = NSLock()
     private var modification: Date?
     private var data: AppData?
     private var unreadable: Date?
+    private var decodeCount = 0
+
+    var decodes: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return decodeCount
+    }
+
+    func countDecode() {
+        lock.lock()
+        defer { lock.unlock() }
+        decodeCount += 1
+    }
 
     /// Records that the file at `modification` couldn't be read; false if that was known.
     func markUnreadable(modification: Date?) -> Bool {
